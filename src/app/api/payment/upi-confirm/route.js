@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db";
 import Order from "@/models/Order";
-import User from "@/models/User";
-import Notification from "@/models/Notification";
 import { getUserFromRequest } from "@/lib/auth";
 import { rateLimit } from "@/lib/rateLimit";
 import logger from "@/lib/logger";
+import { finalizeOrderPlacement } from "@/lib/orderFulfillment";
 
 export async function POST(req) {
   try {
@@ -83,30 +82,17 @@ export async function POST(req) {
       );
     }
 
+    const wasPaymentPending = order.orderStatus === "Payment Pending";
+
     order.transactionId = normalizedUtr;
     order.orderStatus = "Pending";
     order.paymentStatus = "pending";
     order.updatedAt = new Date();
     await order.save();
 
-    // Notify admins to verify the submitted UTR
-    try {
-      const admins = await User.find({ role: "admin" }).select("_id").lean();
-      if (admins.length > 0) {
-        await Notification.insertMany(
-          admins.map((admin) => ({
-            recipient: admin._id,
-            type: "order_placed",
-            title: "UPI Payment Awaiting Verification",
-            message: `Order #${order.orderId || order._id.toString().slice(-6).toUpperCase()} — UTR: ${normalizedUtr} (Amount: ${order.totalAmount})`,
-            link: `/admin/orders/${order._id}`,
-            isRead: false,
-          }))
-        );
-      }
-    } catch (notifyErr) {
-      logger.error("Failed to notify admins of UPI UTR submission", {
-        error: notifyErr.message,
+    if (wasPaymentPending) {
+      await finalizeOrderPlacement(order, {
+        customAdminTitle: "UPI Payment Awaiting Verification",
       });
     }
 

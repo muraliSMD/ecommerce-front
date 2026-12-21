@@ -1,24 +1,15 @@
 import dbConnect from '@/lib/db';
 import Order from '@/models/Order';
 import Cart from '@/models/Cart';
-import Product from '@/models/Product';
-import Notification from '@/models/Notification';
-import User from '@/models/User';
 import Coupon from '@/models/Coupon';
 import CouponUsage from '@/models/CouponUsage';
 import Counter from '@/models/Counter';
 import { NextResponse } from 'next/server';
 import { getFullUserFromRequest, isAdmin, getUserFromRequest } from '@/lib/auth';
-import webpush from 'web-push';
 import logger from '@/lib/logger';
-
-if (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
-    webpush.setVapidDetails(
-      process.env.VAPID_SUBJECT || 'mailto:admin@example.com',
-      process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
-      process.env.VAPID_PRIVATE_KEY
-    );
-}
+import { rateLimit } from '@/lib/rateLimit';
+import { checkoutSchema } from '@/lib/validations/order';
+import { finalizeOrderPlacement } from '@/lib/orderFulfillment';
 
 export async function GET(request) {
   try {
@@ -28,17 +19,32 @@ export async function GET(request) {
       return NextResponse.json({ message: "Not authorized" }, { status: 401 });
     }
 
-    let query = { user: user._id };
-    
-    // Admin can see all orders
+    const { searchParams } = new URL(request.url);
+    const includeIncomplete = searchParams.get("includeIncomplete") === "true";
+
+    // Only show genuinely placed & cancelled orders (hide incomplete/abandoned payment modal drop-offs)
+    const placedFilter = includeIncomplete
+      ? {}
+      : {
+          orderStatus: { $nin: ["Abandoned", "Payment Failed", "Payment Pending"] },
+          $nor: [
+            {
+              razorpayOrderId: { $exists: true, $nin: [null, ""] },
+              paymentStatus: "pending",
+            },
+          ],
+        };
+
+    let query = { user: user._id, ...placedFilter };
+
     if (isAdmin(user)) {
-      query = {};
+      query = { ...placedFilter };
     } else {
       // Auto-link any previous guest orders with the same email
       await Order.updateMany(
-        { 
-          $or: [{ user: { $exists: false } }, { user: null }], 
-          "shippingAddress.email": user.email 
+        {
+          $or: [{ user: { $exists: false } }, { user: null }],
+          "shippingAddress.email": user.email,
         },
         { $set: { user: user._id } }
       );
@@ -56,11 +62,6 @@ export async function GET(request) {
     return NextResponse.json({ message: "Server error", error: error.message }, { status: 500 });
   }
 }
-
-import { sendWhatsAppMessage } from "@/lib/whatsapp";
-import { rateLimit } from '@/lib/rateLimit';
-import { checkoutSchema } from '@/lib/validations/order';
-import { sendOrderConfirmationEmail, sendLowStockAlert } from '@/lib/email';
 
 export async function POST(request) {
   try {
@@ -238,185 +239,36 @@ export async function POST(request) {
     const isPreBook = items.some(i => i.isPreBook);
     const preBookDeliveryDate = isPreBook ? new Date(Date.now() + 10 * 24 * 60 * 60 * 1000) : null;
 
+    const paymentMethod = body.paymentMethod || "COD";
+    const awaitsPaymentCompletion = paymentMethod !== "COD";
+
     const order = await new Order({
       orderId,
       user: userId,
       items,
       isPreBook,
       preBookDeliveryDate,
-      totalAmount: finalAmount, 
+      totalAmount: finalAmount,
       shippingCharge: shippingCharge,
       taxAmount: taxAmount,
       discountAmount: discountAmount,
       couponCode: usedCoupon ? usedCoupon.code : null,
       transactionId: body.paymentInfo?.transactionId,
       razorpayOrderId: body.paymentInfo?.razorpayOrderId,
-      paymentMethod: body.paymentMethod || "COD",
+      paymentMethod,
       shippingAddress: body.shippingAddress,
-      paymentStatus: 'pending', // SANITIZED: Always start as pending. Online/UPI orders updated via verification.
-      orderStatus: (body.paymentMethod === 'UPI' && !body.paymentInfo?.razorpayOrderId) ? 'Pending' : 'Processing'
+      paymentStatus: "pending",
+      // COD orders are placed immediately (Pending confirmation).
+      // Online/UPI orders stay in "Payment Pending" until verified or UTR submitted,
+      // so cancelled payment popups never clutter the Admin Orders dashboard.
+      orderStatus: awaitsPaymentCompletion ? "Payment Pending" : "Pending",
     }).save();
 
-    // --- Post-Order Extensions ---
-    
-    // 1. Record Coupon Usage & Increment Count
-    if (usedCoupon) {
-        await Coupon.findByIdAndUpdate(usedCoupon._id, { $inc: { usedCount: 1 } });
-        if (userId) {
-            await CouponUsage.create({
-                userId,
-                couponCode: usedCoupon.code,
-                orderId: order._id
-            });
-        }
+    // Only finalize stock, coupons, emails & admin alerts immediately for COD.
+    // Online/UPI orders finalize in /api/payment/verification or /api/payment/upi-confirm.
+    if (!awaitsPaymentCompletion) {
+      await finalizeOrderPlacement(order);
     }
-
-    // 2. Reduce stock & Check for Low Stock
-    for (const item of items) {
-        try {
-            const product = await Product.findById(item.product);
-            if (!product) continue;
-
-            let updatedProduct;
-            let currentStock = 0;
-            let targetVariant = null;
-
-            if (product.hasVariants && item.variant) {
-                // Determine which variant fields were actually provided
-                const queryConditions = { _id: item.product };
-                const validKeys = ['color', 'size', 'length', 'age', 'nSize', 'withBlouse', 'blouseMeter', 'silkType'];
-                
-                for (const key of validKeys) {
-                    if (item.variant[key] !== undefined && item.variant[key] !== null && item.variant[key] !== "") {
-                        queryConditions[`variants.${key}`] = item.variant[key];
-                    }
-                }
-
-                // Find and update specific variant stock AND parent stock
-                updatedProduct = await Product.findOneAndUpdate(
-                    queryConditions,
-                    { 
-                        $inc: { 
-                            "variants.$.stock": -item.quantity,
-                            "stock": -item.quantity 
-                        } 
-                    },
-                    { new: true }
-                );
-
-                if (updatedProduct) {
-                    targetVariant = updatedProduct.variants.find(v => {
-                        return validKeys.every(k => {
-                            if (item.variant[k]) return v[k] === item.variant[k];
-                            return true; // Ignore keys not in the order
-                        });
-                    });
-                    currentStock = targetVariant ? targetVariant.stock : 0;
-                }
-            } else {
-                // Update top-level stock
-                updatedProduct = await Product.findByIdAndUpdate(
-                    item.product,
-                    { $inc: { stock: -item.quantity } },
-                    { new: true }
-                );
-                currentStock = updatedProduct ? updatedProduct.stock : 0;
-            }
-
-            // Trigger Low Stock Alert (Threshold: 5)
-            if (updatedProduct && currentStock <= 5 && currentStock >= 0) {
-                await sendLowStockAlert(updatedProduct, targetVariant);
-            }
-        } catch (stockError) {
-            logger.error("Failed to update stock or send alert", { 
-                error: stockError.message, 
-                productId: item.product 
-            });
-        }
-    }
-
-    // 3. Trigger Admin Notification & Push in Background
-    (async () => {
-        try {
-            await Notification.create({
-                recipient: "admin",
-                type: "order_new",
-                title: "New Order Received",
-                message: `Order #${order.orderId} placed by ${body.shippingAddress?.name || "Guest"}`,
-                link: `/admin/orders/${order._id}`,
-                isRead: false
-            });
-            
-            // Push to Admins
-            if (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
-                const admins = await User.find({ role: 'admin' });
-                const payload = JSON.stringify({
-                    title: "New Order Received",
-                    body: `Order #${order.orderId} placed by ${body.shippingAddress?.name || "Guest"}`,
-                    url: `/admin/orders/${order._id}`
-                });
-
-                for (const admin of admins) {
-                    if (admin.pushSubscriptions && admin.pushSubscriptions.length > 0) {
-                        let updatedSubscriptions = [...admin.pushSubscriptions];
-                        let needsUpdate = false;
-
-                        for (const sub of admin.pushSubscriptions) {
-                            try {
-                                await webpush.sendNotification(sub, payload);
-                            } catch (error) {
-                                if (error.statusCode === 410 || error.statusCode === 404) {
-                                    updatedSubscriptions = updatedSubscriptions.filter(s => s.endpoint !== sub.endpoint);
-                                    needsUpdate = true;
-                                    logger.info(`Pruning expired push subscription for admin ${admin._id}`);
-                                } else {
-                                    logger.error("Error sending push to admin", { error: error.message, adminId: admin._id });
-                                }
-                            }
-                        }
-
-                        if (needsUpdate) {
-                            await User.findByIdAndUpdate(admin._id, { pushSubscriptions: updatedSubscriptions });
-                        }
-                    }
-                }
-            }
-        } catch (err) {
-            logger.error("Failed to execute background push notifications", { error: err.message });
-        }
-    })();
-
-    // 4. Send Order Confirmation Email in Background
-    (async () => {
-        try {
-            // Fetch the full order with populated products for the email
-            const populatedOrder = await Order.findById(order._id).populate('items.product').lean();
-            
-            let recipientEmail = body.shippingAddress?.email;
-            let recipientName = body.shippingAddress?.name;
-
-            // If no email in shipping address, try to get from user object
-            if (!recipientEmail && userId) {
-                const user = await User.findById(userId).lean();
-                if (user) {
-                    recipientEmail = user.email;
-                    recipientName = recipientName || user.name;
-                }
-            }
-
-            if (recipientEmail) {
-                await sendOrderConfirmationEmail(populatedOrder, { 
-                    email: recipientEmail, 
-                    name: recipientName 
-                });
-            }
-        } catch (emailError) {
-            logger.error("Failed to send background order confirmation email", { 
-                orderId: order._id, 
-                error: emailError.message 
-            });
-        }
-    })();
 
     return NextResponse.json(order, { status: 201 });
   } catch (error) {

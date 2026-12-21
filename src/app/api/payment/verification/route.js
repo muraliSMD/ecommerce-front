@@ -4,6 +4,7 @@ import Razorpay from "razorpay";
 import dbConnect from "@/lib/db";
 import Order from "@/models/Order";
 import logger from "@/lib/logger";
+import { finalizeOrderPlacement } from "@/lib/orderFulfillment";
 
 export async function POST(req) {
   try {
@@ -86,11 +87,20 @@ export async function POST(req) {
       }
     }
 
+    const wasAlreadyPaid = existingOrder.paymentStatus === "Paid";
+
     existingOrder.paymentStatus = "Paid";
     existingOrder.transactionId = razorpay_payment_id;
-    existingOrder.orderStatus = "Paid";
+    // Land newly paid orders in "Pending" (Placed) so admin can Confirm -> Processing -> Shipped -> Delivered
+    if (!wasAlreadyPaid) {
+      existingOrder.orderStatus = "Pending";
+    }
     existingOrder.updatedAt = new Date();
     await existingOrder.save();
+
+    if (!wasAlreadyPaid) {
+      await finalizeOrderPlacement(existingOrder);
+    }
 
     return NextResponse.json({
       success: true,

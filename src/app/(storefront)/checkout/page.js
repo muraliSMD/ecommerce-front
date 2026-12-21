@@ -376,7 +376,15 @@ export default function CheckoutPage() {
                 ondismiss: function() {
                     setIsSubmitting(false);
                     toast("Payment cancelled");
-                    logAbandonedCheckout('cancelled');
+                    fetch("/api/payment/cancel", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            orderId: dbOrderResponse._id,
+                            razorpayOrderId: orderData.id,
+                            reason: "cancelled",
+                        }),
+                    }).catch(() => {});
                 }
             },
             ...(paymentSubMethod === "UPI" ? {
@@ -405,7 +413,15 @@ export default function CheckoutPage() {
         paymentObject.on('payment.failed', function (response){
                 toast.error(response.error.description || "Payment Failed");
                 setIsSubmitting(false);
-                logAbandonedCheckout('payment failed');
+                fetch("/api/payment/cancel", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        orderId: dbOrderResponse._id,
+                        razorpayOrderId: orderData.id,
+                        reason: "failed",
+                    }),
+                }).catch(() => {});
         });
         paymentObject.open();
 
@@ -964,7 +980,6 @@ export default function CheckoutPage() {
                 )}
 
                 {(settings.paymentMethods?.online ?? true) && (
-                  <>
                     <button
                     type="button"
                     onClick={() => !isSubmitting && setPaymentMethod("Online")}

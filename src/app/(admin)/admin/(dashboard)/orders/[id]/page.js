@@ -409,11 +409,11 @@ export default function AdminOrderDetails() {
                          <div className="flex flex-wrap gap-2">
                             <button
                                type="button"
-                               onClick={() => updateStatusMutation.mutate({ paymentStatus: 'Paid', status: 'Processing' })}
+                               onClick={() => updateStatusMutation.mutate({ paymentStatus: 'Paid', status: 'Confirmed' })}
                                disabled={updateStatusMutation.isPending}
                                className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded-xl transition-colors disabled:opacity-50"
                             >
-                               Approve &amp; Mark Paid
+                               Approve &amp; Confirm Order
                             </button>
                             <button
                                type="button"
@@ -495,7 +495,7 @@ export default function AdminOrderDetails() {
                           </button>
                       </div>
                   ) : (
-                      ['Processing', 'Shipped', 'Delivered', 'Cancelled', 'Return Requested', 'Returned'].map((status) => (
+                      ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Return Requested', 'Returned'].map((status) => (
                           <button
                             key={status}
                             onClick={() => updateStatusMutation.mutate(status)}
@@ -511,7 +511,7 @@ export default function AdminOrderDetails() {
                                 : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
                             }`}
                           >
-                             {status}
+                             {status === 'Pending' ? 'Placed' : status}
                              {order.orderStatus === status && <FiCheckCircle />}
                           </button>
                       ))
