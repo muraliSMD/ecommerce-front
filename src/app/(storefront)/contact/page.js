@@ -5,7 +5,6 @@ import Image from "next/image";
 import { FiMapPin, FiPhone, FiMail, FiSend } from "react-icons/fi"; // Keep original icons
 import toast from "react-hot-toast";
 import { useSettingsStore } from "@/store/settingsStore";
-import Breadcrumbs from "@/components/Breadcrumbs"; // Ensure only one import
 
 export default function ContactPage() {
   const [formData, setFormData] = useState({

@@ -212,8 +212,8 @@ export async function POST(request) {
       razorpayOrderId: body.paymentInfo?.razorpayOrderId,
       paymentMethod: body.paymentMethod || "COD",
       shippingAddress: body.shippingAddress,
-      paymentStatus: 'pending', // SANITIZED: Always start as pending. Online orders updated via verification.
-      orderStatus: 'Processing' // Force initial status
+      paymentStatus: 'pending', // SANITIZED: Always start as pending. Online/UPI orders updated via verification.
+      orderStatus: (body.paymentMethod === 'UPI' && !body.paymentInfo?.razorpayOrderId) ? 'Pending' : 'Processing'
     }).save();
 
     // --- Post-Order Extensions ---

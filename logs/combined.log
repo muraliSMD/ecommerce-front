@@ -214,3 +214,22 @@ SyntaxError: Unexpected end of JSON input
     at NextRequest.json (node:internal/deps/undici/undici:5665:18)
     at POST (webpack-internal:///(rsc)/./src/app/api/users/login/route.js:29:36)
     at async AppRouteRouteModule.do (D:\projects\ecomerce-application\frontend\node_modules\next\dist\compiled\next-server\app-route.runtime.dev.js:5:38696)
+2026-12-22 00:12:20 [[32minfo[39m]: Pruning expired push subscription for admin 698081fcc3e4cc458f359244  
+2026-12-22 00:12:23 [[32minfo[39m]: Email sent successfully {
+  "messageId": "<037e12d1-0d81-285c-0fe5-5edcd4e7652f@grabszy.com>",
+  "to": "muralismd26@gmail.com",
+  "subject": "Order Confirmation #GRY-ORD-00001 - GRABSZY"
+} 
+2026-12-22 00:16:50 [[33mwarn[39m]: Failed login attempt: User not found {
+  "email": "murali@gmail.com"
+} 
+2026-12-22 00:19:05 [[32minfo[39m]: User logged in successfully {
+  "email": "admin@grabszy.com",
+  "userId": "6999529325432b9ec24ca902",
+  "role": "admin"
+} 
+2026-12-22 00:20:16 [[32minfo[39m]: User logged in successfully {
+  "email": "admin@grabszy.com",
+  "userId": "6999529325432b9ec24ca902",
+  "role": "admin"
+} 

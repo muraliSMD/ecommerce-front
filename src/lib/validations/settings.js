@@ -14,6 +14,9 @@ export const settingsSchema = z.object({
   paymentMethods: z.object({
     cod: z.boolean(),
     online: z.boolean(),
+    upi: z.boolean().optional().default(true),
+    upiId: z.string().trim().optional().nullable().default(""),
+    upiMerchantName: z.string().trim().optional().nullable().default(""),
   }),
   maintenanceMode: z.boolean().default(false),
   seo: z.object({

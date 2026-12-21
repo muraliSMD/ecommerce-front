@@ -42,7 +42,10 @@ export default function AdminSettings() {
     signature: "",
     paymentMethods: {
       cod: true,
-      online: true
+      online: true,
+      upi: true,
+      upiId: "",
+      upiMerchantName: ""
     },
     maintenanceMode: false,
     seo: {
@@ -107,7 +110,10 @@ export default function AdminSettings() {
         signature: fetchedSettings.signature || "",
         paymentMethods: {
             cod: fetchedSettings.paymentMethods?.cod ?? true,
-            online: fetchedSettings.paymentMethods?.online ?? true
+            online: fetchedSettings.paymentMethods?.online ?? true,
+            upi: fetchedSettings.paymentMethods?.upi ?? true,
+            upiId: fetchedSettings.paymentMethods?.upiId || "",
+            upiMerchantName: fetchedSettings.paymentMethods?.upiMerchantName || ""
         },
         maintenanceMode: fetchedSettings.maintenanceMode || false,
         seo: {
@@ -435,7 +441,7 @@ export default function AdminSettings() {
                         <div className="flex items-center justify-between bg-surface p-4 rounded-2xl border border-gray-100">
                             <div>
                                 <p className="font-bold text-gray-900">Online Payment</p>
-                                <p className="text-xs text-gray-400">Accept Credit Cards, UPI, etc.</p>
+                                <p className="text-xs text-gray-400">Accept Credit Cards, Netbanking, Wallets</p>
                             </div>
                             <label className="relative inline-flex items-center cursor-pointer">
                                 <input 
@@ -449,6 +455,68 @@ export default function AdminSettings() {
                                 />
                                 <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
                             </label>
+                        </div>
+                        <div className="md:col-span-2 bg-surface p-5 rounded-2xl border border-gray-100 space-y-4">
+                            <div className="flex items-center justify-between gap-4">
+                                <div>
+                                    <p className="font-bold text-gray-900">UPI Payment (Mobile App Redirect + Desktop QR)</p>
+                                    <p className="text-xs text-gray-400">
+                                        Mobile opens installed UPI apps via Razorpay Intent (auto-verified). Desktop shows your Merchant UPI QR code with UTR verification.
+                                    </p>
+                                </div>
+                                <label className="relative inline-flex items-center cursor-pointer flex-shrink-0">
+                                    <input
+                                        type="checkbox"
+                                        checked={settings.paymentMethods?.upi ?? true}
+                                        onChange={(e) => setSettings({
+                                            ...settings,
+                                            paymentMethods: { ...settings.paymentMethods, upi: e.target.checked }
+                                        })}
+                                        className="sr-only peer"
+                                    />
+                                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                                </label>
+                            </div>
+                            {(settings.paymentMethods?.upi ?? true) && (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-gray-100">
+                                    <div className="space-y-1.5">
+                                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">
+                                            Merchant UPI ID (Desktop QR)
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="e.g. grabszy@okaxis or merchant@ybl"
+                                            value={settings.paymentMethods?.upiId || ""}
+                                            onChange={(e) => setSettings({
+                                                ...settings,
+                                                paymentMethods: { ...settings.paymentMethods, upiId: e.target.value }
+                                            })}
+                                            className="w-full bg-white border border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 px-4 py-3 rounded-xl outline-none text-sm"
+                                        />
+                                        <p className="text-[11px] text-gray-400">
+                                            Use a verified Merchant UPI ID (GPay/PhonePe/Paytm Business). If empty, Desktop automatically uses Razorpay UPI QR.
+                                        </p>
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">
+                                            Merchant Payee Name
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder={settings.siteName || "GRABSZY"}
+                                            value={settings.paymentMethods?.upiMerchantName || ""}
+                                            onChange={(e) => setSettings({
+                                                ...settings,
+                                                paymentMethods: { ...settings.paymentMethods, upiMerchantName: e.target.value }
+                                            })}
+                                            className="w-full bg-white border border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 px-4 py-3 rounded-xl outline-none text-sm"
+                                        />
+                                        <p className="text-[11px] text-gray-400">
+                                            Shown as the payee name inside the customer&apos;s UPI app when scanning the QR code.
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>
