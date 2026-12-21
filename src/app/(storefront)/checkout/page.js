@@ -16,7 +16,7 @@ import { useWindowSize } from "react-use";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { format } from "date-fns";
-import { getClosestColorName } from "@/lib/colors";
+import { getClosestColorName, getColorValue } from "@/lib/colors";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -57,6 +57,7 @@ export default function CheckoutPage() {
   // Default to form data if no address selected (guest or new address)
   const billingDetail = selectedAddress || formData; 
   const [paymentMethod, setPaymentMethod] = useState("COD");
+  const [paymentSubMethod, setPaymentSubMethod] = useState("UPI");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [isUpiModalOpen, setIsUpiModalOpen] = useState(false);
@@ -366,6 +367,7 @@ export default function CheckoutPage() {
                 name: billingDetail.name,
                 email: billingDetail.email || userInfo?.email,
                 contact: billingDetail.phone,
+                ...(paymentSubMethod === "UPI" ? { method: 'upi' } : { method: 'card' })
             },
             theme: {
                 color: "#3399cc",
@@ -376,7 +378,27 @@ export default function CheckoutPage() {
                     toast("Payment cancelled");
                     logAbandonedCheckout('cancelled');
                 }
-            }
+            },
+            ...(paymentSubMethod === "UPI" ? {
+                config: {
+                    display: {
+                        blocks: {
+                            banks: {
+                                name: "UPI / UPI Apps",
+                                instruments: [
+                                    {
+                                        method: "upi"
+                                    }
+                                ]
+                            }
+                        },
+                        sequence: ["block.banks"],
+                        preferences: {
+                            show_default_blocks: false
+                        }
+                    }
+                }
+            } : {})
         };
 
         const paymentObject = new window.Razorpay(options);
@@ -498,17 +520,18 @@ export default function CheckoutPage() {
   }, [billingDetail.name, billingDetail.phone, items.length, isOrderPlaced, logAbandonedCheckout]);
 
   const handlePlaceOrder = async () => {
-    const hasLegacyAddress = !!billingDetail.address;
-    const hasNewAddress = billingDetail.address1 && billingDetail.city && billingDetail.pincode;
-
-    if (!billingDetail.name || (!hasLegacyAddress && !hasNewAddress) || (!userInfo && !billingDetail.email)) {
-      toast.error("Please fill in all shipping details including your email address.");
+    if (!userInfo) {
+      toast.error("Please login to complete your purchase.");
+      setAuthModalOpen(true, "login");
       return;
     }
 
-    if (!userInfo && billingDetail.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(billingDetail.email)) {
-        toast.error("Please enter a valid email address");
-        return;
+    const hasLegacyAddress = !!billingDetail.address;
+    const hasNewAddress = billingDetail.address1 && billingDetail.city && billingDetail.pincode;
+
+    if (!billingDetail.name || (!hasLegacyAddress && !hasNewAddress)) {
+      toast.error("Please fill in all shipping details.");
+      return;
     }
 
     setIsSubmitting(true);
@@ -941,6 +964,7 @@ export default function CheckoutPage() {
                 )}
 
                 {(settings.paymentMethods?.online ?? true) && (
+                  <>
                     <button
                     type="button"
                     onClick={() => !isSubmitting && setPaymentMethod("Online")}
@@ -992,12 +1016,25 @@ export default function CheckoutPage() {
                     <div className="flex-grow">
                       <h4 className="font-bold text-sm line-clamp-1">{item.product?.name || "Unknown Product"}</h4>
                       {item.variant && (
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400 mt-1 line-clamp-1">
-                            {Object.entries(item.variant)
-                                .filter(([k, v]) => v && !['_id', 'stock', 'price', 'images', 'mrp', 'discount', 'sku', 'videos'].includes(k))
-                                .map(([k, v]) => k === 'color' ? resolveColorName(v) : v)
-                                .join(' • ')}
-                          </p>
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-1 text-[9px] font-bold uppercase tracking-wider text-text-muted">
+                          {item.variant.color && (
+                            <div className="flex items-center gap-1 bg-bg-section/60 dark:bg-bg-section/20 border border-border-main/50 px-1.5 py-0.5 rounded-full">
+                              <span 
+                                className="w-2 h-2 rounded-full border border-border-main/50 inline-block shadow-inner flex-shrink-0"
+                                style={{ backgroundColor: getColorValue(item.variant.color) }}
+                              />
+                              <span>{resolveColorName(item.variant.color)}</span>
+                            </div>
+                          )}
+                          {Object.entries(item.variant)
+                            .filter(([k, v]) => v && !['color', '_id', 'stock', 'price', 'images', 'mrp', 'discount', 'sku', 'videos'].includes(k))
+                            .map(([k, v]) => (
+                              <span key={k} className="bg-bg-section/60 dark:bg-bg-section/20 border border-border-main/50 px-1.5 py-0.5 rounded-full">
+                                {v}
+                              </span>
+                            ))
+                          }
+                        </div>
                       )}
                       <p className="text-xs text-gray-400 mt-1">{item.quantity} × {getCurrencySymbol()}{item.variant?.price ?? item.product?.price ?? 0}</p>
                       {item.isPreBook && (

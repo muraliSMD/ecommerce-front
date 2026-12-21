@@ -2,7 +2,7 @@ import AdminSidebar from "@/components/AdminSidebar";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { getFullUserFromRequest, isAdmin } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import TransitionBar from "@/components/TransitionBar";
+import AdminLayoutContent from "@/components/admin/AdminLayoutContent";
 
 export default async function AdminLayout({ children }) {
   // Server-side security check
