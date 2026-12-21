@@ -25,14 +25,14 @@ export default function Footer() {
           <div className="lg:col-span-4 space-y-5">
             <Link href="/" className="group inline-flex items-center gap-3">
               {settings?.logo ? (
-                <div className="relative h-14 w-40 bg-white/95 rounded-xl px-3 py-1.5">
+                <div className="relative h-20 w-56 sm:h-24 sm:w-64">
                   <Image
                     src={settings.logo}
                     alt={settings.siteName || "Logo"}
                     fill
-                    sizes="160px"
+                    sizes="(max-width: 640px) 224px, 256px"
                     priority
-                    className="object-contain p-1.5"
+                    className="object-contain object-left"
                   />
                 </div>
               ) : (

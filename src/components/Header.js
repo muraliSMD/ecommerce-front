@@ -163,12 +163,12 @@ export default function Header() {
           {/* Logo */}
           <Link href="/" className="relative z-50 flex-shrink-0">
             {settings?.logo ? (
-                <div className="relative h-11 w-32 lg:h-16 lg:w-52">
+                <div className="relative h-14 w-44 sm:h-16 sm:w-52 lg:h-20 lg:w-64">
                     <Image 
                         src={settings.logo} 
                         alt={settings.siteName || "Logo"} 
                         fill 
-                        sizes="(max-width: 1024px) 144px, 210px"
+                        sizes="(max-width: 640px) 176px, (max-width: 1024px) 208px, 256px"
                         priority
                         className="object-contain object-left" 
                     />
