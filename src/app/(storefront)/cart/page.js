@@ -3,7 +3,6 @@
 import { useCartStore } from "@/store/cartStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import CartItem from "@/components/CartItem";
-import Breadcrumbs from "@/components/Breadcrumbs";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { FiShoppingBag, FiArrowRight } from "react-icons/fi";

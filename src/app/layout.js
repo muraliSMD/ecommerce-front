@@ -1,19 +1,21 @@
 import "../styles/globals.css";
 import { Toaster } from "react-hot-toast";
 import QueryProvider from "./QueryProvider";
-import { Montserrat, Open_Sans } from "next/font/google";
+import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
 import SettingsInitializer from "@/components/SettingsInitializer";
 import GlobalOverlays from "@/components/GlobalOverlays";
 import { ThemeProvider } from "@/components/ThemeProvider";
 
-const montserrat = Montserrat({
+const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
-  variable: "--font-montserrat",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-display-serif",
 });
 
-const openSans = Open_Sans({
+const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  variable: "--font-open-sans",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sans-ui",
 });
 
 import dbConnect from "@/lib/db";
@@ -89,7 +91,7 @@ export default async function RootLayout({ children }) {
         <link rel="preconnect" href="https://api.razorpay.com" />
         <link rel="dns-prefetch" href="https://api.razorpay.com" />
       </head>
-      <body className={`${montserrat.variable} ${openSans.variable} font-sans bg-bg-main min-h-screen antialiased`} suppressHydrationWarning={true}>
+      <body className={`${cormorant.variable} ${plusJakarta.variable} font-sans bg-bg-main min-h-screen antialiased`} suppressHydrationWarning={true}>
         <ScriptManager scripts={settings.scripts} />
         <ThemeProvider>
           <QueryProvider>

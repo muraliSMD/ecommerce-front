@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { FiCheck, FiAward, FiUsers, FiTrendingUp } from "react-icons/fi";
-import Breadcrumbs from "@/components/Breadcrumbs";
 
 export default function AboutPage() {
   return (

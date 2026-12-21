@@ -5,7 +5,6 @@ import { api } from "@/lib/api";
 import { useCartStore } from "@/store/cartStore";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useSearchParams, usePathname, useRouter } from "next/navigation";
-import Breadcrumbs from "@/components/Breadcrumbs";
 import ZoomImage from "@/components/ZoomImage";
 import toast from "react-hot-toast";
 import { FiShoppingBag, FiHeart, FiShare2, FiMinus, FiPlus, FiStar, FiPlayCircle, FiChevronLeft, FiChevronRight, FiArrowRight } from "react-icons/fi";
@@ -208,9 +207,21 @@ export default function ProductDetails({ initialProduct }) {
     if (!product?._id) return;
     
     const trackView = () => {
+        const primaryImg =
+            product.images?.find((img) => typeof img === "string" && img.trim() !== "") ||
+            product.variants
+                ?.flatMap((v) => v.images || [])
+                .find((img) => typeof img === "string" && img.trim() !== "") ||
+            "";
         const recentViews = JSON.parse(localStorage.getItem('recent_views') || '[]');
         const updatedViews = [
-            { id: product._id, name: product.name, slug: product.slug, image: product.images?.[0] },
+            {
+                id: product._id,
+                name: product.name,
+                slug: product.slug,
+                image: primaryImg,
+                price: product.price,
+            },
             ...recentViews.filter(v => v.id !== product._id)
         ].slice(0, 10);
         localStorage.setItem('recent_views', JSON.stringify(updatedViews));

@@ -2,9 +2,9 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useCartStore } from "@/store/cartStore";
-import Breadcrumbs from "@/components/Breadcrumbs";
 import { motion, AnimatePresence } from "framer-motion";
-import { FiCreditCard, FiTruck, FiCheckCircle, FiShield, FiTag, FiX, FiPlus, FiHome, FiBriefcase, FiMapPin, FiEdit2, FiTrash2 } from "react-icons/fi";
+import { FiCreditCard, FiTruck, FiCheckCircle, FiShield, FiTag, FiX, FiPlus, FiHome, FiBriefcase, FiMapPin, FiEdit2, FiTrash2, FiSmartphone } from "react-icons/fi";
+import UpiQrModal from "@/components/UpiQrModal";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -59,6 +59,21 @@ export default function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] = useState("COD");
   const [paymentSubMethod, setPaymentSubMethod] = useState("UPI");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const [isUpiModalOpen, setIsUpiModalOpen] = useState(false);
+  const [pendingUpiOrder, setPendingUpiOrder] = useState(null);
+
+  useEffect(() => {
+    const detectMobile = () => {
+      const ua = navigator.userAgent || "";
+      const isMobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+      const isSmallTouch = window.innerWidth <= 768 && ("ontouchstart" in window || navigator.maxTouchPoints > 0);
+      setIsMobile(isMobileUA || isSmallTouch);
+    };
+    detectMobile();
+    window.addEventListener("resize", detectMobile);
+    return () => window.removeEventListener("resize", detectMobile);
+  }, []);
 
   const settings = useSettingsStore((state) => state.settings);
   const formatPrice = useSettingsStore((state) => state.formatPrice);
@@ -135,15 +150,21 @@ export default function CheckoutPage() {
      if (settings.paymentMethods) {
          const codEnabled = settings.paymentMethods.cod ?? true;
          const onlineEnabled = settings.paymentMethods.online ?? true;
+         const upiEnabled = settings.paymentMethods.upi ?? true;
 
-         if (!codEnabled && paymentMethod === 'COD') {
-             if (onlineEnabled) setPaymentMethod('Online');
-             else setPaymentMethod(""); // Both disabled
-         }
-         
-         if (!onlineEnabled && paymentMethod === 'Online') {
-             if (codEnabled) setPaymentMethod('COD');
-             else setPaymentMethod("");
+         const pickFallback = () => {
+             if (upiEnabled) return "UPI";
+             if (onlineEnabled) return "Online";
+             if (codEnabled) return "COD";
+             return "";
+         };
+
+         if (!codEnabled && paymentMethod === "COD") {
+             setPaymentMethod(pickFallback());
+         } else if (!onlineEnabled && paymentMethod === "Online") {
+             setPaymentMethod(pickFallback());
+         } else if (!upiEnabled && paymentMethod === "UPI") {
+             setPaymentMethod(pickFallback());
          }
      }
   }, [settings.paymentMethods, paymentMethod]);
@@ -244,7 +265,7 @@ export default function CheckoutPage() {
     });
   };
 
-  const handleRazorpayPayment = async () => {
+  const handleRazorpayPayment = async ({ upiOnly = false } = {}) => {
     try {
         const res = await loadRazorpay();
         if (!res) {
@@ -260,10 +281,14 @@ export default function CheckoutPage() {
         }
 
         // 1. Create Order on Razorpay Backend
+        const payableAmount = Math.max(0, total - (appliedCoupon?.discountAmount || 0));
         const orderRes = await fetch("/api/payment/razorpay", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ amount: Math.max(0, total - (appliedCoupon?.discountAmount || 0)) }),
+            body: JSON.stringify({
+                amount: payableAmount,
+                currency: upiOnly ? "INR" : (settings.currency === "INR" ? "INR" : "INR"),
+            }),
         });
         const orderData = await orderRes.json();
 
@@ -271,7 +296,8 @@ export default function CheckoutPage() {
 
         // 2. CREATE PENDING ORDER IN DATABASE FIRST
         const dbOrderResponse = await submitOrderToBackend({ 
-            razorpayOrderId: orderData.id 
+            razorpayOrderId: orderData.id,
+            onlineProvider: upiOnly ? "razorpay_upi_intent" : "razorpay",
         }, false); // Pass 'false' to prevent redirect
 
         if (!dbOrderResponse) {
@@ -284,9 +310,30 @@ export default function CheckoutPage() {
             amount: orderData.amount, 
             currency: orderData.currency,
             name: settings.siteName || "GRABSZY",
-            description: "Order Payment",
+            description: upiOnly ? "UPI Order Payment" : "Order Payment",
             image: settings.logo || "/logo.png",
             order_id: orderData.id,
+            ...(upiOnly && {
+                config: {
+                    display: {
+                        blocks: {
+                            upi_apps: {
+                                name: "Pay via UPI App",
+                                instruments: [
+                                    {
+                                        method: "upi",
+                                        flows: ["intent", "qr", "collect"],
+                                    },
+                                ],
+                            },
+                        },
+                        sequence: ["block.upi_apps"],
+                        preferences: {
+                            show_default_blocks: false,
+                        },
+                    },
+                },
+            }),
             handler: async function (response) {
                 try {
                     // 3. Verify Payment
@@ -307,7 +354,7 @@ export default function CheckoutPage() {
                         clearCart();
                         router.push(`/checkout/success/${dbOrderResponse._id}`);
                     } else {
-                        toast.error("Payment verification failed. Please contact support.");
+                        toast.error(verifyData.message || "Payment verification failed. Please contact support.");
                         setIsSubmitting(false);
                     }
                 } catch (verifyError) {
@@ -329,7 +376,15 @@ export default function CheckoutPage() {
                 ondismiss: function() {
                     setIsSubmitting(false);
                     toast("Payment cancelled");
-                    logAbandonedCheckout('cancelled');
+                    fetch("/api/payment/cancel", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            orderId: dbOrderResponse._id,
+                            razorpayOrderId: orderData.id,
+                            reason: "cancelled",
+                        }),
+                    }).catch(() => {});
                 }
             },
             ...(paymentSubMethod === "UPI" ? {
@@ -358,7 +413,15 @@ export default function CheckoutPage() {
         paymentObject.on('payment.failed', function (response){
                 toast.error(response.error.description || "Payment Failed");
                 setIsSubmitting(false);
-                logAbandonedCheckout('payment failed');
+                fetch("/api/payment/cancel", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        orderId: dbOrderResponse._id,
+                        razorpayOrderId: orderData.id,
+                        reason: "failed",
+                    }),
+                }).catch(() => {});
         });
         paymentObject.open();
 
@@ -367,6 +430,36 @@ export default function CheckoutPage() {
         toast.error("Failed to initiate payment. Please try again.");
         setIsSubmitting(false);
     }
+  };
+
+  const handleDesktopUpiPayment = async () => {
+    const merchantUpiId = settings.paymentMethods?.upiId?.trim();
+    if (!merchantUpiId) {
+        // Fallback to Razorpay UPI QR if Merchant UPI ID is not configured yet in Admin Settings
+        await handleRazorpayPayment({ upiOnly: true });
+        return;
+    }
+
+    const expectedTotal = Math.max(0, total - (appliedCoupon?.discountAmount || 0));
+    if (pendingUpiOrder && Math.abs(Number(pendingUpiOrder.totalAmount) - expectedTotal) < 0.01) {
+        setIsUpiModalOpen(true);
+        setIsSubmitting(false);
+        return;
+    }
+
+    const dbOrderResponse = await submitOrderToBackend(
+        { onlineProvider: "direct_upi_qr" },
+        false
+    );
+
+    if (!dbOrderResponse) {
+        setIsSubmitting(false);
+        return;
+    }
+
+    setPendingUpiOrder(dbOrderResponse);
+    setIsUpiModalOpen(true);
+    setIsSubmitting(false);
   };
 
   const hasLoggedAbandoned = useRef(false);
@@ -443,25 +536,34 @@ export default function CheckoutPage() {
   }, [billingDetail.name, billingDetail.phone, items.length, isOrderPlaced, logAbandonedCheckout]);
 
   const handlePlaceOrder = async () => {
-    const hasLegacyAddress = !!billingDetail.address;
-    const hasNewAddress = billingDetail.address1 && billingDetail.city && billingDetail.pincode;
-
-    if (!billingDetail.name || (!hasLegacyAddress && !hasNewAddress) || (!userInfo && !billingDetail.email)) {
-      toast.error("Please fill in all shipping details including your email address.");
+    if (!userInfo) {
+      toast.error("Please login to complete your purchase.");
+      setAuthModalOpen(true, "login");
       return;
     }
 
-    if (!userInfo && billingDetail.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(billingDetail.email)) {
-        toast.error("Please enter a valid email address");
-        return;
+    const hasLegacyAddress = !!billingDetail.address;
+    const hasNewAddress = billingDetail.address1 && billingDetail.city && billingDetail.pincode;
+
+    if (!billingDetail.name || (!hasLegacyAddress && !hasNewAddress)) {
+      toast.error("Please fill in all shipping details.");
+      return;
     }
 
     setIsSubmitting(true);
     setHasAttemptedPurchase(true);
     
     try {
-        if (paymentMethod === "Online") {
-            await handleRazorpayPayment();
+        if (paymentMethod === "UPI") {
+            if (isMobile) {
+                // Option 1 (Mobile): Direct Razorpay UPI Intent (opens GPay/PhonePe/Paytm with auto-verification)
+                await handleRazorpayPayment({ upiOnly: true });
+            } else {
+                // Option 2 (Desktop): Direct Merchant UPI QR Code + UTR Verification (falls back to Razorpay UPI if no UPI ID configured)
+                await handleDesktopUpiPayment();
+            }
+        } else if (paymentMethod === "Online") {
+            await handleRazorpayPayment({ upiOnly: false });
         } else {
             await submitOrderToBackend({});
         }
@@ -845,53 +947,58 @@ export default function CheckoutPage() {
                     </button>
                 )}
 
-                {(settings.paymentMethods?.online ?? true) && (
-                  <>
+                {(settings.paymentMethods?.upi ?? true) && (
                     <button
-                      onClick={() => {
-                        if (!isSubmitting) {
-                          setPaymentMethod("Online");
-                          setPaymentSubMethod("UPI");
-                        }
-                      }}
-                      disabled={isSubmitting}
-                      className={`flex items-center gap-4 p-6 rounded-2xl border-2 transition-all ${
-                          paymentMethod === "Online" && paymentSubMethod === "UPI" ? "border-primary bg-primary/5" : "border-gray-100 hover:border-gray-200"
-                      } disabled:opacity-50`}
+                    type="button"
+                    onClick={() => !isSubmitting && setPaymentMethod("UPI")}
+                    disabled={isSubmitting}
+                    className={`flex items-center gap-4 p-6 rounded-2xl border-2 transition-all md:col-span-2 ${
+                        paymentMethod === "UPI" ? "border-primary bg-primary/5" : "border-gray-100 hover:border-gray-200"
+                    } disabled:opacity-50`}
                     >
-                      <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${paymentMethod === "Online" && paymentSubMethod === "UPI" ? "border-primary" : "border-gray-300"}`}>
-                          {paymentMethod === "Online" && paymentSubMethod === "UPI" && <div className="w-3 h-3 bg-primary rounded-full" />}
-                      </div>
-                      <div className="text-left">
-                          <p className="font-bold text-text-main">UPI / UPI Apps</p>
-                          <p className="text-sm text-text-muted">Pay via GPay, PhonePe, Paytm, etc.</p>
-                      </div>
+                    <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${paymentMethod === "UPI" ? "border-primary" : "border-gray-300"}`}>
+                        {paymentMethod === "UPI" && <div className="w-3 h-3 bg-primary rounded-full" />}
+                    </div>
+                    <div className="text-left flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <p className="font-bold text-text-main flex items-center gap-1.5">
+                                <FiSmartphone className="text-primary" /> Pay via UPI
+                            </p>
+                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-green-100 text-green-700">
+                                {isMobile ? "Opens UPI App" : "Scan QR"}
+                            </span>
+                        </div>
+                        <p className="text-sm text-text-muted mt-0.5">
+                            {isMobile
+                                ? "Redirects to GPay, PhonePe, Paytm or BHIM with auto-verification"
+                                : settings.paymentMethods?.upiId
+                                ? "Scan Merchant UPI QR from your phone & confirm with UTR"
+                                : "Scan instant UPI QR via Razorpay from your phone"}
+                        </p>
+                    </div>
                     </button>
-
-                    <button
-                      onClick={() => {
-                        if (!isSubmitting) {
-                          setPaymentMethod("Online");
-                          setPaymentSubMethod("Card");
-                        }
-                      }}
-                      disabled={isSubmitting}
-                      className={`flex items-center gap-4 p-6 rounded-2xl border-2 transition-all ${
-                          paymentMethod === "Online" && paymentSubMethod === "Card" ? "border-primary bg-primary/5" : "border-gray-100 hover:border-gray-200"
-                      } disabled:opacity-50`}
-                    >
-                      <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${paymentMethod === "Online" && paymentSubMethod === "Card" ? "border-primary" : "border-gray-300"}`}>
-                          {paymentMethod === "Online" && paymentSubMethod === "Card" && <div className="w-3 h-3 bg-primary rounded-full" />}
-                      </div>
-                      <div className="text-left">
-                          <p className="font-bold text-text-main">Cards / Netbanking</p>
-                          <p className="text-sm text-text-muted">Debit/Credit Card, Netbanking, Wallet</p>
-                      </div>
-                    </button>
-                  </>
                 )}
 
-                {!isOrderPlaced && (!items.length || (!(settings.paymentMethods?.cod ?? true) && !(settings.paymentMethods?.online ?? true))) && (
+                {(settings.paymentMethods?.online ?? true) && (
+                    <button
+                    type="button"
+                    onClick={() => !isSubmitting && setPaymentMethod("Online")}
+                    disabled={isSubmitting}
+                    className={`flex items-center gap-4 p-6 rounded-2xl border-2 transition-all ${
+                        paymentMethod === "Online" ? "border-primary bg-primary/5" : "border-gray-100 hover:border-gray-200"
+                    } disabled:opacity-50`}
+                    >
+                    <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${paymentMethod === "Online" ? "border-primary" : "border-gray-300"}`}>
+                        {paymentMethod === "Online" && <div className="w-3 h-3 bg-primary rounded-full" />}
+                    </div>
+                    <div className="text-left">
+                        <p className="font-bold text-text-main">Online Payment</p>
+                        <p className="text-sm text-text-muted">Cards, Netbanking &amp; Wallets</p>
+                    </div>
+                    </button>
+                )}
+
+                {!isOrderPlaced && (!items.length || (!(settings.paymentMethods?.cod ?? true) && !(settings.paymentMethods?.online ?? true) && !(settings.paymentMethods?.upi ?? true))) && (
                      <div className="col-span-2 p-4 bg-red-50 text-red-600 rounded-xl text-center text-sm font-bold">
                         No payment methods available. Please contact support.
                      </div>
@@ -1052,10 +1159,16 @@ export default function CheckoutPage() {
 
               <button
                 onClick={handlePlaceOrder}
-                disabled={isSubmitting}
+                disabled={isSubmitting || !paymentMethod}
                 className="w-full bg-primary hover:bg-secondary text-white py-5 rounded-[1.5rem] font-bold mt-6 transition-all flex items-center justify-center gap-3 active:scale-95 disabled:opacity-50"
               >
-                {isSubmitting ? "Processing..." : "Complete Purchase"}
+                {isSubmitting
+                  ? "Processing..."
+                  : paymentMethod === "UPI"
+                  ? isMobile
+                    ? "Pay via UPI App"
+                    : "Show UPI QR Code"
+                  : "Complete Purchase"}
                 <FiCheckCircle size={20} />
               </button>
 
@@ -1166,6 +1279,34 @@ export default function CheckoutPage() {
                 </div>
             )}
         </AnimatePresence>
+
+        {/* Desktop Direct UPI QR Modal */}
+        <UpiQrModal
+          isOpen={isUpiModalOpen}
+          onClose={() => {
+            setIsUpiModalOpen(false);
+            toast("UPI payment pending. You can retry anytime.");
+          }}
+          order={pendingUpiOrder}
+          upiId={settings.paymentMethods?.upiId || ""}
+          merchantName={settings.paymentMethods?.upiMerchantName || settings.siteName || "GRABSZY"}
+          formatPrice={formatPrice}
+          onSuccess={(orderId) => {
+            setIsUpiModalOpen(false);
+            setIsOrderPlaced(true);
+            clearCart();
+            router.push(`/checkout/success/${orderId}`);
+          }}
+          onSwitchToRazorpay={
+            (settings.paymentMethods?.online ?? true)
+              ? () => {
+                  setIsUpiModalOpen(false);
+                  setIsSubmitting(true);
+                  handleRazorpayPayment({ upiOnly: true });
+                }
+              : null
+          }
+        />
       </div>
     </main>
   );

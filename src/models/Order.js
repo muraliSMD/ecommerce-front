@@ -32,11 +32,11 @@ const orderSchema = new mongoose.Schema({
     transactionId: { type: String },
     razorpayOrderId: { type: String },
     razorpayRefundId: { type: String },
-    paymentMethod: {type: String, enum:["COD","Stripe", "Razorpay", "Online"], default: "COD"},
+    paymentMethod: {type: String, enum:["COD","Stripe", "Razorpay", "Online", "UPI"], default: "COD"},
     paymentStatus: {type: String, enum:["pending", "Paid", "Failed", "Refunded"], required: true},
     orderStatus:{
         type: String,
-        enum: ["Pending", "Processing", "Paid", "Shipped", "Delivered", "Cancelled", "Return Requested", "Returned", "Cancellation Requested", "Abandoned", "Payment Failed"],
+        enum: ["Payment Pending", "Pending", "Confirmed", "Processing", "Paid", "Shipped", "Delivered", "Cancelled", "Return Requested", "Returned", "Cancellation Requested", "Abandoned", "Payment Failed"],
         default: "Pending",
     },
     cancellationReason: { type: String },

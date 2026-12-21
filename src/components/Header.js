@@ -85,7 +85,7 @@ export default function Header() {
       queryKey: ["search-preview", debouncedSearch],
       queryFn: async () => {
           if (debouncedSearch.length < 3) return [];
-          const { data } = await api.get(`/products?search=${debouncedSearch}&limit=5`);
+          const { data } = await api.get(`/products?search=${encodeURIComponent(debouncedSearch)}&limit=5`);
           return data;
       },
       enabled: debouncedSearch.length > 2,
@@ -139,48 +139,61 @@ export default function Header() {
     <>
     <header 
       onMouseLeave={() => setActiveCategory(null)}
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 bg-bg-surface shadow-sm border-b border-border-main ${
-        isScrolled ? "py-1" : "py-2"
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 bg-bg-surface/92 backdrop-blur-xl border-b border-border-main/90 ${
+        isScrolled ? "shadow-md shadow-black/5" : "shadow-xs"
       }`}
     >
+      {/* Luxury Announcement Bar */}
+      <div className="bg-[#0d1f18] text-[#f4ead8] text-[10px] sm:text-[11px] font-medium tracking-[0.14em] uppercase py-1.5 px-4 border-b border-[#b88b3b]/25">
+        <div className="container mx-auto flex items-center justify-center sm:justify-between gap-4">
+          <span className="hidden sm:inline text-[#d4af64]">✦ Curated Fashion &amp; Lifestyle</span>
+          <span className="truncate text-center">
+            Pan-India Delivery &nbsp;•&nbsp; Instant UPI &amp; COD &nbsp;•&nbsp; Easy 7-Day Exchange
+          </span>
+          <Link href="/shop" className="hidden md:inline text-[#d4af64] hover:text-white transition-colors underline underline-offset-4">
+            Shop New In
+          </Link>
+        </div>
+      </div>
+
       <div className="container mx-auto px-4 md:px-8">
         {/* Top Section */}
-        <div className="flex items-center gap-4 lg:gap-12 py-2">
+        <div className={`flex items-center gap-4 lg:gap-10 transition-all duration-300 ${isScrolled ? "py-2" : "py-2.5 lg:py-3"}`}>
           
           {/* Logo */}
           <Link href="/" className="relative z-50 flex-shrink-0">
             {settings?.logo ? (
-                <div className="relative h-12 w-32 lg:h-24 lg:w-64">
+                <div className="relative h-14 w-44 sm:h-16 sm:w-52 lg:h-20 lg:w-64">
                     <Image 
                         src={settings.logo} 
                         alt={settings.siteName || "Logo"} 
                         fill 
-                        sizes="(max-width: 1024px) 176px, 256px"
+                        sizes="(max-width: 640px) 176px, (max-width: 1024px) 208px, 256px"
                         priority
-                        className="object-cover object-left w-[75%] !w-[75%]" 
+                        className="object-contain object-left" 
                     />
                 </div>
             ) : (
-             <span className={`font-display font-bold text-3xl lg:text-5xl tracking-tighter ${logoColor}`}>
+             <span className={`font-display font-bold text-3xl lg:text-4xl tracking-tight ${logoColor}`}>
                 {settings?.siteName || "GRABSZY"}
-                <span className="text-primary">.</span>
+                <span className="text-secondary">.</span>
              </span>
             )}
           </Link>
 
-          {/* Desktop Search Bar (Large) */}
-          <div className="hidden lg:flex flex-1 max-w-2xl relative group">
+          {/* Desktop Search Bar (Editorial Pill) */}
+          <div className="hidden lg:flex flex-1 max-w-xl relative group">
             <form onSubmit={handleSearch} className="relative w-full">
               <div className="relative flex items-center w-full">
-                 <FiSearch size={20} className="absolute left-4 text-text-muted" />
+                 <FiSearch size={17} className="absolute left-4 text-text-muted group-focus-within:text-primary transition-colors" />
                 <input
                   type="text"
-                  placeholder="Try Saree, Kurti or Search by Product Code"
+                  placeholder="Search sarees, kurtis, festive collections..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onFocus={() => setIsInputFocused(true)}
                   onBlur={() => setTimeout(() => setIsInputFocused(false), 200)}
-                  className="w-full pl-12 pr-4 py-2.5 rounded-md border border-border-main bg-bg-surface focus:outline-none focus:ring-1 focus:ring-primary/30 transition-all text-sm text-text-main"
+                  className="w-full pl-11 pr-4 py-2.5 rounded-full border border-border-main bg-bg-section/50 hover:bg-bg-section/80 focus:bg-bg-surface focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 transition-all text-sm text-text-main placeholder:text-text-muted/75"
                 />
               </div>
             </form>
@@ -314,7 +327,15 @@ export default function Header() {
           </div>
 
           {/* Mobile Actions */}
-          <div className="flex lg:hidden items-center gap-3 ml-auto">
+          <div className="flex lg:hidden items-center gap-2.5 ml-auto">
+            <button
+              type="button"
+              onClick={() => setIsMobileSearchOpen((prev) => !prev)}
+              className="p-2 rounded-full text-text-main hover:bg-bg-section/60 transition-colors"
+              aria-label="Search products"
+            >
+              <FiSearch size={20} />
+            </button>
             <ThemeToggle />
             
             {user && (
@@ -323,8 +344,8 @@ export default function Header() {
                 </div>
             )}
 
-            <Link href="/cart" className="relative p-1" aria-label={`Cart with ${cartCount} items`}>
-              <FiShoppingBag size={22} className="text-text-main" />
+            <Link href="/cart" className="relative p-1.5" aria-label={`Cart with ${cartCount} items`}>
+              <FiShoppingBag size={21} className="text-text-main" />
               {cartCount > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 bg-primary text-white text-[9px] w-4 h-4 flex items-center justify-center rounded-full font-bold">
                   {cartCount}
@@ -334,20 +355,20 @@ export default function Header() {
 
             <button 
                 onClick={() => setIsMobileMenuOpen(true)}
-                className="p-1 text-text-main"
+                className="p-1.5 text-text-main"
                 aria-label="Open Menu"
             >
-                <FiMenu size={24} />
+                <FiMenu size={23} />
             </button>
           </div>
         </div>
 
          {/* Bottom Section - Category Navigation */}
-        <nav className="hidden lg:flex items-center justify-between border-t border-border-main/50">
-          <ul className="flex items-center gap-6 overflow-x-auto no-scrollbar py-2">
+        <nav className="hidden lg:flex items-center justify-between border-t border-border-main/70">
+          <ul className="flex items-center gap-7 overflow-x-auto no-scrollbar py-2.5">
             <li className="flex-shrink-0">
-               <Link href="/" className={`text-sm font-medium whitespace-nowrap text-text-main hover:text-primary transition-colors border-b-2 border-transparent hover:border-primary pb-1`}>
-                 All
+               <Link href="/" className={`text-xs font-semibold uppercase tracking-[0.14em] whitespace-nowrap transition-colors border-b-2 pb-1 ${pathname === "/" ? "text-primary border-secondary" : "text-text-main border-transparent hover:text-primary hover:border-secondary"}`}>
+                 Home
                </Link>
             </li>
             {categories?.map((cat) => (
@@ -358,18 +379,22 @@ export default function Header() {
               >
                 <Link 
                   href={`/shop?category=${cat.slug || cat.name}`}
-                  className={`text-sm font-medium whitespace-nowrap text-text-main hover:text-primary transition-colors border-b-2 ${activeCategory === cat._id ? 'border-primary' : 'border-transparent'} hover:border-primary pb-1`}
+                  className={`text-xs font-semibold uppercase tracking-[0.14em] whitespace-nowrap text-text-main hover:text-primary transition-colors border-b-2 ${activeCategory === cat._id ? 'border-secondary text-primary' : 'border-transparent'} hover:border-secondary pb-1`}
                 >
                   {cat.name}
                 </Link>
               </li>
             ))}
             <li className="flex-shrink-0">
-               <Link href="/shop" className="text-sm font-medium whitespace-nowrap text-text-main hover:text-primary transition-colors border-b-2 border-transparent hover:border-primary pb-1">
+               <Link href="/shop" className={`text-xs font-semibold uppercase tracking-[0.14em] whitespace-nowrap transition-colors border-b-2 pb-1 ${pathname === "/shop" ? "text-primary border-secondary" : "text-secondary border-transparent hover:text-primary hover:border-secondary"}`}>
                  New Arrivals
                </Link>
             </li>
           </ul>
+          <div className="flex items-center gap-5 text-xs font-semibold uppercase tracking-[0.12em] text-text-muted">
+            <Link href="/gallery" className="hover:text-primary transition-colors">Lookbook</Link>
+            <Link href="/blog" className="hover:text-primary transition-colors">Journal</Link>
+          </div>
         </nav>
 
         {/* Mobile Search Overlay */}

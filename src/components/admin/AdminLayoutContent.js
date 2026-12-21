@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import AdminSidebar from "@/components/AdminSidebar";
 import TransitionBar from "@/components/TransitionBar";
+import Breadcrumbs from "@/components/Breadcrumbs";
 
 export default function AdminLayoutContent({ children }) {
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -28,15 +29,22 @@ export default function AdminLayoutContent({ children }) {
 
   return (
     <div className="flex bg-[#f9fafb] min-h-screen light text-gray-900">
-      <TransitionBar />
-      <AdminSidebar 
-        isCollapsed={isCollapsed} 
+      <Suspense fallback={null}>
+        <TransitionBar />
+      </Suspense>
+      <AdminSidebar
+        isCollapsed={isCollapsed}
         setIsCollapsed={handleToggleCollapse}
         isMobileOpen={isMobileOpen}
         setIsMobileOpen={setIsMobileOpen}
       />
-      <main className={`flex-1 min-w-0 transition-all duration-300 ${isCollapsed ? "md:ml-20" : "md:ml-72"} ml-0 p-4 pt-20 md:p-8 w-full`}>
+      <main
+        className={`flex-1 min-w-0 transition-all duration-300 ${
+          isCollapsed ? "md:ml-20" : "md:ml-72"
+        } ml-0 p-4 pt-20 md:p-8 w-full`}
+      >
         <div className="container mx-auto max-w-full">
+          <Breadcrumbs variant="admin" />
           {children}
         </div>
       </main>
