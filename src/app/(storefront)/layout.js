@@ -15,7 +15,7 @@ export default function StorefrontLayout({ children }) {
       <TransitionBar />
       {!isAuthRoute && <Header />}
       
-      <div className={`flex-1 flex flex-col ${!isAuthRoute ? 'pt-[112px] lg:pt-[186px]' : ''}`}>
+      <div className={`flex-1 flex flex-col ${!isAuthRoute ? 'pt-[96px] sm:pt-[116px] lg:pt-[186px]' : ''}`}>
         {pathname !== "/" && !isAuthRoute && <Breadcrumbs />}
         <main className="flex-1">
           {children}

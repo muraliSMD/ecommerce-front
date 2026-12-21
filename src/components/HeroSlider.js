@@ -215,13 +215,13 @@ export default function HeroSlider() {
                 {/* Editorial Centered / Aligned Content Overlay */}
                 {showOverlay ? (
                   <div
-                    className={`absolute inset-0 bg-gradient-to-b from-black/30 via-black/35 to-black/55 flex flex-col p-6 sm:p-10 md:p-14 ${alignClass}`}
+                    className={`absolute inset-0 bg-gradient-to-b from-black/30 via-black/35 to-black/55 flex flex-col px-12 py-5 sm:px-14 sm:py-10 md:p-14 ${alignClass}`}
                   >
                     <motion.div
                       initial={{ opacity: 0, y: 16 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.5, delay: 0.1 }}
-                      className={`max-w-xl flex flex-col gap-2.5 sm:gap-3.5 ${
+                      className={`max-w-xl flex flex-col gap-2 sm:gap-3.5 ${
                         currentSlide.textAlign === "left"
                           ? "items-start"
                           : currentSlide.textAlign === "right"
@@ -229,18 +229,18 @@ export default function HeroSlider() {
                           : "items-center"
                       }`}
                     >
-                      <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-black/35 backdrop-blur-md border border-[#d4af64]/45 text-[#f3dfb0] text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.22em]">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-0.5 sm:px-3.5 sm:py-1 rounded-full bg-black/35 backdrop-blur-md border border-[#d4af64]/45 text-[#f3dfb0] text-[9px] sm:text-[11px] font-bold uppercase tracking-[0.18em] sm:tracking-[0.22em]">
                         ✦ {currentSlide.badgeText?.trim() || "New Season Edit"}
                       </span>
 
                       {currentSlide.title && (
-                        <h2 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-semibold text-[#faf6ee] drop-shadow-md leading-[1.08]">
+                        <h2 className="text-xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-semibold text-[#faf6ee] drop-shadow-md leading-[1.1]">
                           {currentSlide.title}
                         </h2>
                       )}
 
                       {currentSlide.subtitle && (
-                        <p className="text-xs sm:text-sm md:text-base text-white/90 max-w-md line-clamp-2 drop-shadow">
+                        <p className="text-[11px] sm:text-sm md:text-base text-white/90 max-w-md line-clamp-2 drop-shadow">
                           {currentSlide.subtitle}
                         </p>
                       )}
@@ -251,10 +251,10 @@ export default function HeroSlider() {
                           onClick={(e) => {
                             if (isDraggingRef.current) e.preventDefault();
                           }}
-                          className="inline-flex items-center gap-2.5 bg-[#d4af64] hover:bg-[#e5c377] text-[#0d1f18] px-6 py-2.5 sm:px-8 sm:py-3.5 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em] shadow-xl shadow-black/25 hover:scale-105 active:scale-95 transition-all"
+                          className="inline-flex items-center gap-2 bg-[#d4af64] hover:bg-[#e5c377] text-[#0d1f18] px-5 py-2 sm:px-8 sm:py-3.5 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-[0.14em] sm:tracking-[0.16em] shadow-xl shadow-black/25 hover:scale-105 active:scale-95 transition-all"
                         >
                           {ctaLabel}
-                          <FiArrowRight className="w-4 h-4" />
+                          <FiArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                         </Link>
                       </div>
                     </motion.div>
@@ -284,10 +284,10 @@ export default function HeroSlider() {
                     e.stopPropagation();
                     goToPrev();
                   }}
-                  className="pointer-events-auto w-9 h-9 md:w-11 md:h-11 bg-bg-surface/85 hover:bg-bg-surface text-text-main rounded-full flex items-center justify-center shadow-lg backdrop-blur-md border border-border-main/60 transition-all active:scale-95"
+                  className="pointer-events-auto w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 bg-bg-surface/85 hover:bg-bg-surface text-text-main rounded-full flex items-center justify-center shadow-lg backdrop-blur-md border border-border-main/60 transition-all active:scale-95"
                   aria-label="Previous Slide"
                 >
-                  <FiChevronLeft className="w-5 h-5" />
+                  <FiChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
               </div>
               <div className="absolute inset-y-0 right-2 sm:right-4 flex items-center opacity-85 md:opacity-0 md:group-hover:opacity-100 transition-opacity z-20 pointer-events-none">
@@ -298,10 +298,10 @@ export default function HeroSlider() {
                     e.stopPropagation();
                     goToNext();
                   }}
-                  className="pointer-events-auto w-9 h-9 md:w-11 md:h-11 bg-bg-surface/85 hover:bg-bg-surface text-text-main rounded-full flex items-center justify-center shadow-lg backdrop-blur-md border border-border-main/60 transition-all active:scale-95"
+                  className="pointer-events-auto w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 bg-bg-surface/85 hover:bg-bg-surface text-text-main rounded-full flex items-center justify-center shadow-lg backdrop-blur-md border border-border-main/60 transition-all active:scale-95"
                   aria-label="Next Slide"
                 >
-                  <FiChevronRight className="w-5 h-5" />
+                  <FiChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
               </div>
             </>
