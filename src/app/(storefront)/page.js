@@ -205,17 +205,17 @@ export default function Home() {
 
       {/* 2. Luxury Trust & Value Bar */}
       <section className="container mx-auto px-4 md:px-8 pt-4 pb-6 md:py-8">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 md:gap-5">
           {TRUST_PILLARS.map((item, idx) => (
             <div
               key={idx}
-              className="flex items-center gap-3.5 p-4 md:p-5 rounded-2xl bg-bg-surface border border-border-main/90 shadow-2xs"
+              className="flex flex-col sm:flex-row items-start sm:items-center gap-2.5 sm:gap-3.5 p-3.5 sm:p-5 rounded-2xl bg-bg-surface border border-border-main/90 shadow-2xs"
             >
-              <div className="w-10 h-10 md:w-11 md:h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
-                <item.icon size={19} />
+              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
+                <item.icon size={18} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs md:text-sm font-bold text-text-main leading-snug">
+                <p className="text-xs sm:text-sm font-bold text-text-main leading-snug">
                   {item.title}
                 </p>
                 <p className="text-[11px] text-text-muted leading-snug mt-0.5 line-clamp-2">
@@ -380,13 +380,13 @@ export default function Home() {
       )}
 
       {/* 5. Editorial Atelier Spotlight Banner */}
-      <section className="container mx-auto py-10 md:py-16 px-4 md:px-8">
-        <div className="relative rounded-[2rem] md:rounded-[2.75rem] overflow-hidden bg-[#0d1f18] text-white border border-[#b88b3b]/25 shadow-2xl shadow-black/15">
+      <section className="container mx-auto py-8 md:py-16 px-4 md:px-8">
+        <div className="relative rounded-[1.5rem] sm:rounded-[2rem] md:rounded-[2.75rem] overflow-hidden bg-[#0d1f18] text-white border border-[#b88b3b]/25 shadow-2xl shadow-black/15">
           {/* Warm Gold & Emerald Glows */}
           <div className="absolute -top-24 -right-24 w-96 h-96 bg-[#b88b3b]/25 rounded-full blur-[110px] pointer-events-none" />
           <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-[#1e6b52]/35 rounded-full blur-[110px] pointer-events-none" />
 
-          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center p-8 sm:p-12 md:p-16">
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center p-5 sm:p-10 md:p-16">
             <div className="lg:col-span-7 space-y-5">
               <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.25em] text-[#d4af64]">
                 ✦ The GRABSZY Atelier
@@ -459,7 +459,7 @@ export default function Home() {
 
       {/* 9. Luxury Newsletter Section */}
       <section className="container mx-auto py-8 md:py-14 px-4 md:px-8">
-        <div className="bg-[#10221b] rounded-[2rem] md:rounded-[2.75rem] p-8 sm:p-12 md:p-16 text-center text-white relative overflow-hidden border border-[#b88b3b]/25 shadow-2xl shadow-black/20">
+        <div className="bg-[#10221b] rounded-[1.5rem] sm:rounded-[2rem] md:rounded-[2.75rem] p-6 sm:p-12 md:p-16 text-center text-white relative overflow-hidden border border-[#b88b3b]/25 shadow-2xl shadow-black/20">
           <div className="absolute top-0 right-0 w-96 h-96 bg-[#b88b3b]/20 rounded-full blur-[110px] -mr-48 -mt-48 pointer-events-none" />
           <div className="absolute bottom-0 left-0 w-96 h-96 bg-[#0f4c3a]/40 rounded-full blur-[110px] -ml-48 -mb-48 pointer-events-none" />
 

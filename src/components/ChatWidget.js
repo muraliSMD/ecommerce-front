@@ -233,7 +233,7 @@ export default function ChatWidget() {
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-[90] flex flex-col items-end gap-4">
+    <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[90] flex flex-col items-end gap-3 sm:gap-4">
       {/* Backdrop (Close menu on click outside) */}
       <AnimatePresence>
         {isMenuOpen && !isOpen && (
@@ -254,7 +254,7 @@ export default function ChatWidget() {
             initial={{ opacity: 0, scale: 0.85, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.85, y: 20 }}
-            className="bg-white rounded-[2rem] shadow-2xl shadow-black/20 w-80 sm:w-96 overflow-hidden border border-gray-100"
+            className="bg-white rounded-[1.5rem] sm:rounded-[2rem] shadow-2xl shadow-black/20 w-[calc(100vw-2rem)] sm:w-96 max-w-sm overflow-hidden border border-gray-100"
           >
             {/* Header */}
             <div className="bg-primary p-4 flex items-center justify-between">

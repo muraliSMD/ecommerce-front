@@ -144,11 +144,11 @@ export default function Header() {
       }`}
     >
       {/* Luxury Announcement Bar */}
-      <div className="bg-[#0d1f18] text-[#f4ead8] text-[10px] sm:text-[11px] font-medium tracking-[0.14em] uppercase py-1.5 px-4 border-b border-[#b88b3b]/25">
-        <div className="container mx-auto flex items-center justify-center sm:justify-between gap-4">
+      <div className="bg-[#0d1f18] text-[#f4ead8] text-[9.5px] sm:text-[11px] font-medium tracking-[0.08em] sm:tracking-[0.14em] uppercase py-1.5 px-3 sm:px-4 border-b border-[#b88b3b]/25">
+        <div className="container mx-auto flex items-center justify-center sm:justify-between gap-3">
           <span className="hidden sm:inline text-[#d4af64]">✦ Curated Fashion &amp; Lifestyle</span>
           <span className="truncate text-center">
-            Pan-India Delivery &nbsp;•&nbsp; Instant UPI &amp; COD &nbsp;•&nbsp; Easy 7-Day Exchange
+            Pan-India Delivery &nbsp;•&nbsp; Instant UPI &amp; COD &nbsp;•&nbsp; Easy Exchange
           </span>
           <Link href="/shop" className="hidden md:inline text-[#d4af64] hover:text-white transition-colors underline underline-offset-4">
             Shop New In
@@ -156,25 +156,25 @@ export default function Header() {
         </div>
       </div>
 
-      <div className="container mx-auto px-4 md:px-8">
+      <div className="container mx-auto px-3 sm:px-4 md:px-8">
         {/* Top Section */}
-        <div className={`flex items-center gap-4 lg:gap-10 transition-all duration-300 ${isScrolled ? "py-2" : "py-2.5 lg:py-3"}`}>
+        <div className={`flex items-center gap-2 sm:gap-4 lg:gap-10 transition-all duration-300 ${isScrolled ? "py-1.5 sm:py-2" : "py-2 lg:py-3"}`}>
           
           {/* Logo */}
           <Link href="/" className="relative z-50 flex-shrink-0">
             {settings?.logo ? (
-                <div className="relative h-14 w-44 sm:h-16 sm:w-52 lg:h-20 lg:w-64">
+                <div className="relative h-11 w-32 sm:h-16 sm:w-52 lg:h-20 lg:w-64">
                     <Image 
                         src={settings.logo} 
                         alt={settings.siteName || "Logo"} 
                         fill 
-                        sizes="(max-width: 640px) 176px, (max-width: 1024px) 208px, 256px"
+                        sizes="(max-width: 640px) 136px, (max-width: 1024px) 208px, 256px"
                         priority
                         className="object-contain object-left" 
                     />
                 </div>
             ) : (
-             <span className={`font-display font-bold text-3xl lg:text-4xl tracking-tight ${logoColor}`}>
+             <span className={`font-display font-bold text-2xl sm:text-3xl lg:text-4xl tracking-tight ${logoColor}`}>
                 {settings?.siteName || "GRABSZY"}
                 <span className="text-secondary">.</span>
              </span>
@@ -327,14 +327,14 @@ export default function Header() {
           </div>
 
           {/* Mobile Actions */}
-          <div className="flex lg:hidden items-center gap-2.5 ml-auto">
+          <div className="flex lg:hidden items-center gap-1.5 sm:gap-2.5 ml-auto flex-shrink-0">
             <button
               type="button"
               onClick={() => setIsMobileSearchOpen((prev) => !prev)}
-              className="p-2 rounded-full text-text-main hover:bg-bg-section/60 transition-colors"
+              className="p-1.5 sm:p-2 rounded-full text-text-main hover:bg-bg-section/60 transition-colors"
               aria-label="Search products"
             >
-              <FiSearch size={20} />
+              <FiSearch size={19} />
             </button>
             <ThemeToggle />
             
@@ -345,7 +345,7 @@ export default function Header() {
             )}
 
             <Link href="/cart" className="relative p-1.5" aria-label={`Cart with ${cartCount} items`}>
-              <FiShoppingBag size={21} className="text-text-main" />
+              <FiShoppingBag size={20} className="text-text-main" />
               {cartCount > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 bg-primary text-white text-[9px] w-4 h-4 flex items-center justify-center rounded-full font-bold">
                   {cartCount}
@@ -358,7 +358,7 @@ export default function Header() {
                 className="p-1.5 text-text-main"
                 aria-label="Open Menu"
             >
-                <FiMenu size={23} />
+                <FiMenu size={22} />
             </button>
           </div>
         </div>
