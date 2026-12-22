@@ -17,7 +17,10 @@ const settingsSchema = new mongoose.Schema({
   // Payment Methods
   paymentMethods: {
     cod: { type: Boolean, default: true },
-    online: { type: Boolean, default: true }
+    online: { type: Boolean, default: true },
+    upi: { type: Boolean, default: true },
+    upiId: { type: String, default: "" },
+    upiMerchantName: { type: String, default: "" }
   },
   
   // Feature Toggles (Extensible)

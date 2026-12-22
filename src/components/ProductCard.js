@@ -2,130 +2,309 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { FiPlus, FiArrowRight } from "react-icons/fi";
+import { FiPlus, FiArrowRight, FiHeart, FiStar, FiShoppingBag } from "react-icons/fi";
 import { useRouter } from "next/navigation";
-
+import { useMemo } from "react";
+import toast from "react-hot-toast";
 import { useSettingsStore } from "@/store/settingsStore";
+import { useWishlistStore } from "@/store/wishlistStore";
+import { getColorValue } from "@/lib/colors";
+
+const FALLBACK_IMG =
+  "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=2070";
 
 export default function ProductCard({ product, onAddToCart, priority = false }) {
   const hasVariants = product.variants && product.variants.length > 1;
   const formatPrice = useSettingsStore((state) => state.formatPrice);
+  const { addItem, removeItem, isInWishlist } = useWishlistStore();
   const router = useRouter();
 
+  const wishlisted = isInWishlist(product._id);
+
+  const validVideos = useMemo(
+    () => (product.videos || []).filter((v) => typeof v === "string" && v.trim() !== ""),
+    [product.videos]
+  );
+
+  const validImages = useMemo(() => {
+    const main = (product.images || []).filter(
+      (img) => typeof img === "string" && img.trim() !== ""
+    );
+    const variantImgs = (product.variants || [])
+      .flatMap((v) => v.images || [])
+      .filter((img) => typeof img === "string" && img.trim() !== "");
+    return [...new Set([...main, ...variantImgs])];
+  }, [product.images, product.variants]);
+
+  const primaryImage = validImages[0] || FALLBACK_IMG;
+  const secondaryImage = validImages[1] || null;
+
+  const swatchColors = useMemo(() => {
+    const colors = (product.variants || []).map((v) => v.color).filter(Boolean);
+    if (product.color) colors.unshift(product.color);
+    return [...new Set(colors)];
+  }, [product.variants, product.color]);
+
+  const isPreBook = Boolean(
+    product.isPreBook || (hasVariants && product.variants.some((v) => v.isPreBook))
+  );
+
+  const isOutOfStock = hasVariants
+    ? product.variants.every((v) => v.stock <= 0 && !v.isPreBook && !product.isPreBook)
+    : (product.stock <= 0 && !product.isPreBook) ||
+      (product.variants?.length === 1 &&
+        product.variants[0].stock <= 0 &&
+        !product.variants[0].isPreBook &&
+        !product.isPreBook);
+
+  const discountPercent =
+    product.discount ||
+    (Number(product.mrp) > Number(product.price)
+      ? Math.round(((Number(product.mrp) - Number(product.price)) / Number(product.mrp)) * 100)
+      : 0);
+
+  const categoryLabel =
+    product.category?.name ||
+    (typeof product.category === "string" && !/^[0-9a-fA-F]{24}$/.test(product.category)
+      ? product.category
+      : "Collection");
+
+  const productHref = `/product/${product.slug || product._id}`;
+
+  const handleToggleWishlist = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (wishlisted) {
+      removeItem(product._id);
+      toast.success("Removed from wishlist");
+    } else {
+      addItem(product);
+      toast.success("Saved to wishlist");
+    }
+  };
+
   return (
-    <div className="group card-hover p-2 bg-bg-surface/40 dark:bg-bg-surface/60 backdrop-blur-sm rounded-2xl border border-border-main/50 overflow-hidden relative h-full flex flex-col">
-      {/* ... keeping existing JSX ... */}
-      <Link href={`/product/${product.slug || product._id}`} className="block relative aspect-square overflow-hidden rounded-xl bg-surface">
-        {product.videos?.filter(v => typeof v === 'string' && v.trim() !== '').length > 0 ? (
-          <video
-            src={product.videos.filter(v => typeof v === 'string' && v.trim() !== '')[0]}
-            autoPlay
-            muted
-            loop
-            playsInline
-            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-          />
-        ) : (
-          <Image
-            src={product.images?.filter(i => typeof i === 'string' && i.trim() !== '')?.[0] || product.variants?.[0]?.images?.[0] || "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=2070"}
-            alt={`${product.name} - ${product.category?.name || "Essentials"} | GRABSZY`}
-            fill
-            sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 25vw, 20vw"
-            className="object-cover transition-transform duration-700 group-hover:scale-110"
-            priority={priority}
-          />
-        )}
-        <div className="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity" />
-        
-        {product.discount && (
-          <span className="absolute top-2 left-2 bg-primary text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-tighter z-10">
-            -{product.discount}%
-          </span>
-        )}
+    <article className="group card-hover bg-bg-card rounded-2xl border border-border-main/80 hover:border-secondary/40 overflow-hidden relative h-full flex flex-col">
+      {/* Media Frame — Editorial 4:5 Fashion Portrait Ratio */}
+      <div className="relative aspect-[4/5] w-full overflow-hidden bg-bg-section/60">
+        <Link href={productHref} className="block w-full h-full relative">
+          {validVideos.length > 0 ? (
+            <video
+              src={validVideos[0]}
+              autoPlay
+              muted
+              loop
+              playsInline
+              className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+            />
+          ) : (
+            <>
+              <Image
+                src={primaryImage}
+                alt={`${product.name} - ${categoryLabel} | GRABSZY`}
+                fill
+                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 22vw"
+                className={`object-cover transition-all duration-700 ease-out group-hover:scale-105 ${
+                  secondaryImage ? "group-hover:opacity-0" : ""
+                }`}
+                priority={priority}
+              />
+              {secondaryImage && (
+                <Image
+                  src={secondaryImage}
+                  alt={`${product.name} alternate view`}
+                  fill
+                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 22vw"
+                  className="object-cover opacity-0 scale-105 group-hover:opacity-100 group-hover:scale-100 transition-all duration-700 ease-out"
+                />
+              )}
+            </>
+          )}
 
-        {((hasVariants ? product.variants.every(v => v.stock <= 0 && !v.isPreBook && !product.isPreBook) : (product.stock <= 0 && !product.isPreBook)) && !product.isPreBook) && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center">
-            <div className="bg-black/60 backdrop-blur-md px-4 py-2 rounded-full border border-white/20">
-              <span className="text-white text-[10px] font-bold uppercase tracking-widest">Out of Stock</span>
-            </div>
+          {/* Subtle Editorial Vignette on Hover */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+        </Link>
+
+        {/* Top-Left Badges */}
+        <div className="absolute top-2.5 left-2.5 flex flex-col gap-1.5 z-10 pointer-events-none">
+          {discountPercent > 0 && (
+            <span className="bg-primary text-white text-[10px] font-bold px-2.5 py-1 rounded-full tracking-wider shadow-sm">
+              -{discountPercent}%
+            </span>
+          )}
+          {isPreBook && (
+            <span className="bg-secondary text-white text-[9px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider shadow-sm">
+              Pre-Book
+            </span>
+          )}
+        </div>
+
+        {/* Floating Wishlist Button */}
+        <button
+          type="button"
+          onClick={handleToggleWishlist}
+          aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
+          className={`absolute top-2.5 right-2.5 z-10 w-8 h-8 md:w-9 md:h-9 rounded-full flex items-center justify-center backdrop-blur-md border transition-all duration-300 active:scale-90 ${
+            wishlisted
+              ? "bg-rose-500 text-white border-rose-500 shadow-md"
+              : "bg-white/85 dark:bg-black/50 text-gray-800 dark:text-white border-white/60 dark:border-white/15 hover:bg-primary hover:text-white hover:border-primary"
+          }`}
+        >
+          <FiHeart size={14} className={wishlisted ? "fill-current" : ""} />
+        </button>
+
+        {/* Rating Pill (Bottom-Left) */}
+        {Number(product.rating) > 0 && (
+          <div className="absolute bottom-2.5 left-2.5 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/90 dark:bg-black/70 backdrop-blur-md text-[10px] font-bold text-gray-900 dark:text-white shadow-sm group-hover:opacity-0 transition-opacity">
+            <FiStar className="w-3 h-3 text-secondary fill-current" />
+            <span>{Number(product.rating).toFixed(1)}</span>
           </div>
         )}
 
-        {/* Pre-book Badge */}
-        {(product.isPreBook || (hasVariants ? product.variants.some(v => v.isPreBook) : false)) && (
-          <div className="absolute top-2 right-2 z-10">
-            <div className="bg-primary/90 backdrop-blur-md px-2 py-1 rounded-lg border border-white/20 shadow-lg">
-              <span className="text-white text-[9px] font-bold uppercase tracking-wider">Pre-book</span>
-            </div>
+        {/* Out of Stock Overlay */}
+        {isOutOfStock && (
+          <div className="absolute inset-0 z-10 bg-black/30 backdrop-blur-[1px] flex items-center justify-center pointer-events-none">
+            <span className="bg-black/75 text-white text-[10px] font-bold uppercase tracking-[0.2em] px-4 py-2 rounded-full border border-white/20">
+              Sold Out
+            </span>
           </div>
         )}
-      </Link>
 
-      <div className="p-2.5 flex flex-col justify-between flex-grow gap-2">
-        <div className="flex justify-between items-start gap-2">
-          <div className="min-w-0">
-            <p className="text-[9px] font-bold text-primary uppercase tracking-widest truncate">
-              {product.category?.name || (typeof product.category === 'string' && !product.category.match(/^[0-9a-fA-F]{24}$/) ? product.category : "Essentials")}
+        {/* Desktop Hover Quick-Action Bar */}
+        {!isOutOfStock && (
+          <div className="hidden md:flex absolute inset-x-2.5 bottom-2.5 z-20 gap-1.5 translate-y-3 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300">
+            {hasVariants ? (
+              <Link
+                href={productHref}
+                className="w-full py-2.5 px-3 rounded-xl bg-white/95 dark:bg-bg-surface/95 backdrop-blur-md text-gray-900 dark:text-text-main hover:bg-primary hover:text-white text-[11px] font-bold tracking-wide flex items-center justify-center gap-1.5 shadow-lg transition-colors"
+              >
+                {isPreBook ? "Pre-Book Options" : "Select Options"}
+                <FiArrowRight size={13} />
+              </Link>
+            ) : (
+              <>
+                {!isPreBook && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      const variant = product.variants?.length === 1 ? product.variants[0] : null;
+                      onAddToCart?.(product, 1, variant);
+                    }}
+                    className="flex-1 py-2.5 px-2.5 rounded-xl bg-white/95 dark:bg-bg-surface/95 backdrop-blur-md text-gray-900 dark:text-text-main hover:bg-primary hover:text-white text-[11px] font-bold flex items-center justify-center gap-1 shadow-lg transition-colors"
+                  >
+                    <FiPlus size={13} /> Add
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    const variant = product.variants?.length === 1 ? product.variants[0] : null;
+                    onAddToCart?.(product, 1, variant);
+                    router.push(isPreBook ? "/cart" : "/checkout");
+                  }}
+                  className="flex-1 py-2.5 px-2.5 rounded-xl bg-btn-dark text-btn-text hover:bg-primary hover:text-white text-[11px] font-bold flex items-center justify-center gap-1 shadow-lg transition-colors"
+                >
+                  <FiShoppingBag size={12} /> {isPreBook ? "Pre-Book" : "Buy Now"}
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Card Body */}
+      <div className="p-3 md:p-3.5 flex flex-col justify-between flex-grow gap-2">
+        <div className="space-y-1">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[10px] font-semibold text-secondary uppercase tracking-[0.14em] truncate">
+              {categoryLabel}
             </p>
-            <h3 className="text-xs font-display font-bold text-text-main truncate" title={product.name}>{product.name}</h3>
+            {swatchColors.length > 0 && (
+              <div className="flex items-center gap-1 flex-shrink-0">
+                {swatchColors.slice(0, 3).map((color, idx) => (
+                  <span
+                    key={idx}
+                    title={color}
+                    className="w-2.5 h-2.5 rounded-full border border-black/15 dark:border-white/25 shadow-2xs"
+                    style={{ backgroundColor: getColorValue(color) }}
+                  />
+                ))}
+                {swatchColors.length > 3 && (
+                  <span className="text-[9px] text-text-muted font-semibold">
+                    +{swatchColors.length - 3}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
-          <div className="text-right">
-            <p className="text-xs font-bold text-text-main whitespace-nowrap">{formatPrice(product.price)}</p>
+
+          <Link href={productHref} className="block">
+            <h3
+              className="text-sm font-semibold text-text-main group-hover:text-primary transition-colors line-clamp-1 leading-snug"
+              title={product.name}
+            >
+              {product.name}
+            </h3>
+          </Link>
+
+          <div className="flex items-baseline gap-2 pt-0.5">
+            <p className="text-sm font-bold text-text-main tracking-tight">
+              {formatPrice(product.price)}
+            </p>
             {Number(product.mrp) > Number(product.price) && (
-              <p className="text-[10px] text-text-muted line-through">
+              <p className="text-[11px] text-text-muted line-through">
                 {formatPrice(product.mrp)}
               </p>
             )}
           </div>
         </div>
 
-        {hasVariants ? (
-          <Link 
-            href={`/product/${product.slug || product._id}`} 
-            className={`mt-2 flex items-center justify-center gap-1.5 w-full py-1.5 rounded-lg text-[10px] font-bold transition-all active:scale-95 ${
-              product.variants.every(v => v.stock <= 0 && !v.isPreBook)
-                ? "bg-gray-100 text-text-muted border border-gray-100 cursor-not-allowed"
-                : "bg-btn-dark text-btn-text hover:bg-btn-dark-hover"
-            }`}
-          >
-            {product.variants.every(v => v.stock <= 0 && !v.isPreBook && !product.isPreBook) 
-              ? "Out of Stock" 
-              : (product.isPreBook || product.variants.some(v => v.isPreBook)) ? "Pre-book" : "Details"} <FiArrowRight size={10} />
-          </Link>
-        ) : (() => {
-          const isOutOfStock = (product.stock <= 0 && !product.isPreBook) || (product.variants?.length === 1 && product.variants[0].stock <= 0 && !product.variants[0].isPreBook && !product.isPreBook);
-          return (
-          <div className="mt-2 flex gap-2">
-            {(!product.isPreBook && !isOutOfStock) && (
+        {/* Mobile Compact Action Row (hidden on md+ where hover quick-bar handles it) */}
+        <div className="md:hidden pt-1">
+          {isOutOfStock ? (
+            <span className="block w-full text-center py-1.5 rounded-lg text-[10px] font-bold bg-bg-section text-text-muted">
+              Sold Out
+            </span>
+          ) : hasVariants ? (
+            <Link
+              href={productHref}
+              className="flex items-center justify-center gap-1 w-full py-2 rounded-xl text-[11px] font-bold bg-btn-dark text-btn-text hover:bg-btn-dark-hover transition-colors"
+            >
+              {isPreBook ? "Pre-Book" : "View Options"} <FiArrowRight size={11} />
+            </Link>
+          ) : (
+            <div className="flex gap-1.5">
+              {!isPreBook && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    const variant = product.variants?.length === 1 ? product.variants[0] : null;
+                    onAddToCart?.(product, 1, variant);
+                  }}
+                  className="flex-1 flex items-center justify-center gap-1 py-2 rounded-xl text-[11px] font-bold border border-border-main bg-bg-surface text-text-main active:scale-95"
+                >
+                  <FiPlus size={11} /> Add
+                </button>
+              )}
               <button
-                className="flex-grow flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[10px] font-bold transition-all active:scale-95 shadow-sm border bg-bg-surface text-text-main border-border-main hover:bg-bg-section/50"
+                type="button"
                 onClick={(e) => {
                   e.preventDefault();
                   const variant = product.variants?.length === 1 ? product.variants[0] : null;
-                  onAddToCart(product, 1, variant);
+                  onAddToCart?.(product, 1, variant);
+                  router.push(isPreBook ? "/cart" : "/checkout");
                 }}
+                className="flex-1 flex items-center justify-center gap-1 py-2 rounded-xl text-[11px] font-bold bg-btn-dark text-btn-text active:scale-95"
               >
-                <><FiPlus size={10} /> Add</>
+                {isPreBook ? "Pre-Book" : "Buy"}
               </button>
-            )}
-            {(!isOutOfStock || product.isPreBook) && (
-              <button
-                className={`flex-grow flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[10px] font-bold transition-all active:scale-95 shadow-sm bg-btn-dark text-btn-text border-btn-dark hover:bg-btn-dark-hover`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  const variant = product.variants?.length === 1 ? product.variants[0] : null;
-                  onAddToCart(product, 1, variant);
-                  router.push(product.isPreBook ? '/cart' : '/checkout');
-                }}
-              >
-                {product.isPreBook ? "Pre-book" : "Buy Now"}
-              </button>
-            )}
-          </div>
-          );
-        })()}
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    </article>
   );
 }
-

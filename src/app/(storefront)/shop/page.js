@@ -331,14 +331,15 @@ export default function ShopPage() {
     <main className="bg-bg-main min-h-screen pb-8 md:pb-12">
       <div className="container mx-auto px-4 md:px-8">
 
-        <div className="flex flex-col lg:flex-row gap-8">
+        <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 lg:gap-8 pt-3 sm:pt-4">
           {/* Mobile Filter Toggle */}
           <button 
-            className="lg:hidden flex items-center justify-between bg-bg-surface p-4 rounded-xl border border-border-main font-bold shadow-sm text-text-main"
+            type="button"
+            className="lg:hidden flex items-center justify-between bg-bg-surface px-4 py-3.5 rounded-2xl border border-border-main font-bold text-sm shadow-sm text-text-main"
             onClick={() => setShowMobileFilters(true)}
           >
-            <span className="flex items-center gap-2"><FiFilter /> Filter & Sort</span>
-            <span className="bg-btn-dark text-btn-text px-2 py-0.5 rounded-full text-xs">{products?.length || 0}</span>
+            <span className="flex items-center gap-2"><FiFilter className="text-primary" /> Filter &amp; Sort</span>
+            <span className="bg-btn-dark text-btn-text px-2.5 py-0.5 rounded-full text-xs">{products?.length || 0}</span>
           </button>
 
           {/* Desktop Sidebar */}
@@ -371,14 +372,14 @@ export default function ShopPage() {
                     animate={{ opacity: 1 }} 
                     exit={{ opacity: 0 }}
                     onClick={() => setShowMobileFilters(false)}
-                    className="fixed inset-0 bg-black/50 z-50 lg:hidden backdrop-blur-sm"
+                    className="fixed inset-0 bg-black/50 z-[75] lg:hidden backdrop-blur-sm"
                 />
                 <motion.aside 
                     initial={{ x: "100%" }}
                     animate={{ x: 0 }}
                     exit={{ x: "100%" }}
                     transition={{ type: "spring", damping: 25, stiffness: 200 }}
-                    className="fixed inset-y-0 right-0 z-50 w-full max-w-xs bg-surface p-6 shadow-2xl overflow-y-auto lg:hidden"
+                    className="fixed inset-y-0 right-0 z-[80] w-[88vw] max-w-xs bg-bg-surface p-5 sm:p-6 shadow-2xl overflow-y-auto lg:hidden border-l border-border-main"
                 >
                     <div className="flex justify-between items-center mb-8">
                         <h2 className="text-xl font-bold font-display text-text-main">Filters</h2>
@@ -416,9 +417,9 @@ export default function ShopPage() {
 
 
           {/* Product Grid */}
-          <div className="flex-1 bg-bg-section/40 dark:bg-bg-section/10 rounded-[2.5rem] p-6 md:p-8 border border-border-main shadow-sm relative overflow-hidden">
+          <div className="flex-1 bg-bg-section/40 dark:bg-bg-section/10 rounded-2xl sm:rounded-[2rem] md:rounded-[2.5rem] p-3 sm:p-6 md:p-8 border border-border-main shadow-sm relative overflow-hidden">
             {/* Top Bar */}
-            <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
+            <div className="flex flex-col sm:flex-row justify-between items-center mb-4 sm:mb-6 gap-3 sm:gap-4">
               <p className="text-text-main font-medium hidden sm:block">
                 Showing <span className="font-bold">{products?.length || 0}</span> results
               </p>
@@ -484,7 +485,7 @@ export default function ShopPage() {
                 <>
                  <div className={
                      viewMode === "grid" 
-                     ? "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 md:gap-4"
+                     ? "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2.5 sm:gap-4"
                      : "space-y-4"
                  }>
                     <AnimatePresence mode="popLayout">
@@ -525,20 +526,20 @@ export default function ShopPage() {
                                         className="object-cover transition-transform group-hover:scale-110"
                                     />
                                  </Link>
-                                 <div className="flex-1 w-full">
-                                    <div className="flex justify-between items-start">
-                                        <div>
-                                            <p className="text-xs font-bold text-primary uppercase tracking-widest mb-1">
+                                 <div className="flex-1 w-full min-w-0">
+                                    <div className="flex justify-between items-start gap-3">
+                                        <div className="min-w-0">
+                                            <p className="text-xs font-bold text-primary uppercase tracking-widest mb-1 truncate">
                                                 {product.category?.name || (typeof product.category === 'string' && !product.category.match(/^[0-9a-fA-F]{24}$/) ? product.category : "Collection")}
                                             </p>
                                              <Link href={`/product/${product.slug || product._id}`}>
-                                                <h3 className="text-xl font-bold text-text-main mb-2 hover:text-primary transition-colors">{product.name}</h3>
+                                                <h3 className="text-base sm:text-xl font-bold text-text-main mb-2 hover:text-primary transition-colors line-clamp-2">{product.name}</h3>
                                             </Link>
                                         </div>
-                                        <span className="text-xl font-bold text-text-main">{formatPrice(product.price)}</span>
+                                        <span className="text-base sm:text-xl font-bold text-text-main whitespace-nowrap flex-shrink-0">{formatPrice(product.price)}</span>
                                     </div>
-                                    <p className="text-gray-500 line-clamp-2 mb-4 text-sm max-w-xl">{product.description}</p>
-                                    <div className="flex items-center gap-3">
+                                    <p className="text-text-muted line-clamp-2 mb-4 text-xs sm:text-sm max-w-xl">{product.description}</p>
+                                    <div className="flex flex-wrap items-center gap-2.5">
                                         {/* Logic similar to ProductCard: View Details if multiple variants, else Quick Add */}
                                         {product.variants && product.variants.length > 1 ? (
                                             <Link 

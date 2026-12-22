@@ -3,7 +3,6 @@
 import Image from "next/image";
 import { FiCheckSquare, FiAlertCircle, FiHelpCircle, FiBookOpen } from "react-icons/fi";
 import { motion } from "framer-motion";
-import Breadcrumbs from "@/components/Breadcrumbs";
 
 export default function TermsOfServicePage() {
   const termsHighlights = [
@@ -30,8 +29,7 @@ export default function TermsOfServicePage() {
   ];
 
   return (
-    <div className="bg-bg-main min-h-screen pt-28 md:pt-28">
-      <Breadcrumbs />
+    <div className="bg-bg-main min-h-screen pt-4 md:pt-8">
       {/* Header */}
       <section className="bg-gray-900 text-white py-20 relative overflow-hidden text-center">
         <div className="absolute inset-0 z-0 opacity-10">

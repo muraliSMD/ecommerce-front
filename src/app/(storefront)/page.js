@@ -12,7 +12,7 @@ async function getHomeData() {
     await dbConnect();
 
     const [heroSlides, categories, featuredProducts, activeCollections] = await Promise.all([
-      HeroSlide.find().sort({ order: 1 }).lean(),
+      HeroSlide.find({ isActive: { $ne: false } }).sort({ order: 1, createdAt: -1 }).lean(),
       Category.find()
         .populate({ path: "parent", select: "name", strictPopulate: false })
         .sort({ level: 1, name: 1 })

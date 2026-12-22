@@ -2,9 +2,9 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useCartStore } from "@/store/cartStore";
-import Breadcrumbs from "@/components/Breadcrumbs";
 import { motion, AnimatePresence } from "framer-motion";
-import { FiCreditCard, FiTruck, FiCheckCircle, FiShield, FiTag, FiX, FiPlus, FiHome, FiBriefcase, FiMapPin, FiEdit2, FiTrash2 } from "react-icons/fi";
+import { FiCreditCard, FiTruck, FiCheckCircle, FiShield, FiTag, FiX, FiPlus, FiHome, FiBriefcase, FiMapPin, FiEdit2, FiTrash2, FiSmartphone } from "react-icons/fi";
+import UpiQrModal from "@/components/UpiQrModal";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -59,6 +59,21 @@ export default function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] = useState("COD");
   const [paymentSubMethod, setPaymentSubMethod] = useState("UPI");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const [isUpiModalOpen, setIsUpiModalOpen] = useState(false);
+  const [pendingUpiOrder, setPendingUpiOrder] = useState(null);
+
+  useEffect(() => {
+    const detectMobile = () => {
+      const ua = navigator.userAgent || "";
+      const isMobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+      const isSmallTouch = window.innerWidth <= 768 && ("ontouchstart" in window || navigator.maxTouchPoints > 0);
+      setIsMobile(isMobileUA || isSmallTouch);
+    };
+    detectMobile();
+    window.addEventListener("resize", detectMobile);
+    return () => window.removeEventListener("resize", detectMobile);
+  }, []);
 
   const settings = useSettingsStore((state) => state.settings);
   const formatPrice = useSettingsStore((state) => state.formatPrice);
@@ -135,15 +150,21 @@ export default function CheckoutPage() {
      if (settings.paymentMethods) {
          const codEnabled = settings.paymentMethods.cod ?? true;
          const onlineEnabled = settings.paymentMethods.online ?? true;
+         const upiEnabled = settings.paymentMethods.upi ?? true;
 
-         if (!codEnabled && paymentMethod === 'COD') {
-             if (onlineEnabled) setPaymentMethod('Online');
-             else setPaymentMethod(""); // Both disabled
-         }
-         
-         if (!onlineEnabled && paymentMethod === 'Online') {
-             if (codEnabled) setPaymentMethod('COD');
-             else setPaymentMethod("");
+         const pickFallback = () => {
+             if (upiEnabled) return "UPI";
+             if (onlineEnabled) return "Online";
+             if (codEnabled) return "COD";
+             return "";
+         };
+
+         if (!codEnabled && paymentMethod === "COD") {
+             setPaymentMethod(pickFallback());
+         } else if (!onlineEnabled && paymentMethod === "Online") {
+             setPaymentMethod(pickFallback());
+         } else if (!upiEnabled && paymentMethod === "UPI") {
+             setPaymentMethod(pickFallback());
          }
      }
   }, [settings.paymentMethods, paymentMethod]);
@@ -244,7 +265,7 @@ export default function CheckoutPage() {
     });
   };
 
-  const handleRazorpayPayment = async () => {
+  const handleRazorpayPayment = async ({ upiOnly = false } = {}) => {
     try {
         const res = await loadRazorpay();
         if (!res) {
@@ -260,10 +281,14 @@ export default function CheckoutPage() {
         }
 
         // 1. Create Order on Razorpay Backend
+        const payableAmount = Math.max(0, total - (appliedCoupon?.discountAmount || 0));
         const orderRes = await fetch("/api/payment/razorpay", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ amount: Math.max(0, total - (appliedCoupon?.discountAmount || 0)) }),
+            body: JSON.stringify({
+                amount: payableAmount,
+                currency: upiOnly ? "INR" : (settings.currency === "INR" ? "INR" : "INR"),
+            }),
         });
         const orderData = await orderRes.json();
 
@@ -271,7 +296,8 @@ export default function CheckoutPage() {
 
         // 2. CREATE PENDING ORDER IN DATABASE FIRST
         const dbOrderResponse = await submitOrderToBackend({ 
-            razorpayOrderId: orderData.id 
+            razorpayOrderId: orderData.id,
+            onlineProvider: upiOnly ? "razorpay_upi_intent" : "razorpay",
         }, false); // Pass 'false' to prevent redirect
 
         if (!dbOrderResponse) {
@@ -284,9 +310,30 @@ export default function CheckoutPage() {
             amount: orderData.amount, 
             currency: orderData.currency,
             name: settings.siteName || "GRABSZY",
-            description: "Order Payment",
+            description: upiOnly ? "UPI Order Payment" : "Order Payment",
             image: settings.logo || "/logo.png",
             order_id: orderData.id,
+            ...(upiOnly && {
+                config: {
+                    display: {
+                        blocks: {
+                            upi_apps: {
+                                name: "Pay via UPI App",
+                                instruments: [
+                                    {
+                                        method: "upi",
+                                        flows: ["intent", "qr", "collect"],
+                                    },
+                                ],
+                            },
+                        },
+                        sequence: ["block.upi_apps"],
+                        preferences: {
+                            show_default_blocks: false,
+                        },
+                    },
+                },
+            }),
             handler: async function (response) {
                 try {
                     // 3. Verify Payment
@@ -307,7 +354,7 @@ export default function CheckoutPage() {
                         clearCart();
                         router.push(`/checkout/success/${dbOrderResponse._id}`);
                     } else {
-                        toast.error("Payment verification failed. Please contact support.");
+                        toast.error(verifyData.message || "Payment verification failed. Please contact support.");
                         setIsSubmitting(false);
                     }
                 } catch (verifyError) {
@@ -329,7 +376,15 @@ export default function CheckoutPage() {
                 ondismiss: function() {
                     setIsSubmitting(false);
                     toast("Payment cancelled");
-                    logAbandonedCheckout('cancelled');
+                    fetch("/api/payment/cancel", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            orderId: dbOrderResponse._id,
+                            razorpayOrderId: orderData.id,
+                            reason: "cancelled",
+                        }),
+                    }).catch(() => {});
                 }
             },
             ...(paymentSubMethod === "UPI" ? {
@@ -358,7 +413,15 @@ export default function CheckoutPage() {
         paymentObject.on('payment.failed', function (response){
                 toast.error(response.error.description || "Payment Failed");
                 setIsSubmitting(false);
-                logAbandonedCheckout('payment failed');
+                fetch("/api/payment/cancel", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        orderId: dbOrderResponse._id,
+                        razorpayOrderId: orderData.id,
+                        reason: "failed",
+                    }),
+                }).catch(() => {});
         });
         paymentObject.open();
 
@@ -367,6 +430,36 @@ export default function CheckoutPage() {
         toast.error("Failed to initiate payment. Please try again.");
         setIsSubmitting(false);
     }
+  };
+
+  const handleDesktopUpiPayment = async () => {
+    const merchantUpiId = settings.paymentMethods?.upiId?.trim();
+    if (!merchantUpiId) {
+        // Fallback to Razorpay UPI QR if Merchant UPI ID is not configured yet in Admin Settings
+        await handleRazorpayPayment({ upiOnly: true });
+        return;
+    }
+
+    const expectedTotal = Math.max(0, total - (appliedCoupon?.discountAmount || 0));
+    if (pendingUpiOrder && Math.abs(Number(pendingUpiOrder.totalAmount) - expectedTotal) < 0.01) {
+        setIsUpiModalOpen(true);
+        setIsSubmitting(false);
+        return;
+    }
+
+    const dbOrderResponse = await submitOrderToBackend(
+        { onlineProvider: "direct_upi_qr" },
+        false
+    );
+
+    if (!dbOrderResponse) {
+        setIsSubmitting(false);
+        return;
+    }
+
+    setPendingUpiOrder(dbOrderResponse);
+    setIsUpiModalOpen(true);
+    setIsSubmitting(false);
   };
 
   const hasLoggedAbandoned = useRef(false);
@@ -461,8 +554,16 @@ export default function CheckoutPage() {
     setHasAttemptedPurchase(true);
     
     try {
-        if (paymentMethod === "Online") {
-            await handleRazorpayPayment();
+        if (paymentMethod === "UPI") {
+            if (isMobile) {
+                // Option 1 (Mobile): Direct Razorpay UPI Intent (opens GPay/PhonePe/Paytm with auto-verification)
+                await handleRazorpayPayment({ upiOnly: true });
+            } else {
+                // Option 2 (Desktop): Direct Merchant UPI QR Code + UTR Verification (falls back to Razorpay UPI if no UPI ID configured)
+                await handleDesktopUpiPayment();
+            }
+        } else if (paymentMethod === "Online") {
+            await handleRazorpayPayment({ upiOnly: false });
         } else {
             await submitOrderToBackend({});
         }
@@ -558,25 +659,25 @@ export default function CheckoutPage() {
   );
 
   return (
-    <main className="bg-bg-main min-h-screen pb-8 md:pb-12">
+    <main className="bg-bg-main min-h-screen pt-4 pb-8 md:pb-12">
       <div className="container mx-auto px-4 md:px-8">
 
-        <h1 className="text-3xl md:text-4xl font-display font-bold mb-8 text-text-main">Checkout</h1>
+        <h1 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold mb-5 sm:mb-8 text-text-main">Checkout</h1>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-          <div className="lg:col-span-7 space-y-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
+          <div className="lg:col-span-7 space-y-6 sm:space-y-8">
             <motion.section 
                initial={{ opacity: 0, y: 20 }}
                animate={{ opacity: 1, y: 0 }}
                transition={{ duration: 0.4 }}
-               className="bg-bg-surface rounded-[2.5rem] p-8 md:p-12 shadow-xl shadow-black/5 border border-border-main"
+               className="bg-bg-surface rounded-2xl sm:rounded-[2.5rem] p-5 sm:p-8 md:p-10 shadow-xl shadow-black/5 border border-border-main"
             >
-              <div className="flex items-center justify-between mb-8">
-                <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center text-primary">
-                    <FiTruck size={24} />
+              <div className="flex items-center justify-between gap-3 mb-6 sm:mb-8">
+                <div className="flex items-center gap-3 sm:gap-4">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-xl sm:rounded-2xl flex items-center justify-center text-primary flex-shrink-0">
+                    <FiTruck size={20} />
                     </div>
-                    <h2 className="text-2xl font-display font-bold text-text-main">Shipping Details</h2>
+                    <h2 className="text-xl sm:text-2xl font-display font-bold text-text-main">Shipping Details</h2>
                 </div>
                 {!showAddressForm && userInfo && addresses.length > 0 && (
                      <button 
@@ -773,13 +874,14 @@ export default function CheckoutPage() {
                             {userInfo && (
                                  <div className="md:col-span-2">
                                      <label className="block text-sm font-bold text-text-muted uppercase tracking-wider mb-2">Address Type</label>
-                                    <div className="flex gap-4">
+                                    <div className="flex flex-wrap gap-2.5 sm:gap-4">
                                         {["Home", "Office", "Other"].map(label => (
                                             <button
+                                                type="button"
                                                 key={label}
                                                 onClick={() => setFormData({...formData, label})}
                                                 disabled={isSubmitting}
-                                                className={`px-6 py-3 rounded-xl font-bold border-2 transition-all ${
+                                                className={`px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl font-bold text-sm border-2 transition-all ${
                                                      formData.label === label 
                                                      ? "border-primary bg-primary text-white" 
                                                      : "border-border-main text-text-muted hover:border-text-muted/30"
@@ -818,22 +920,23 @@ export default function CheckoutPage() {
                initial={{ opacity: 0, y: 20 }}
                animate={{ opacity: 1, y: 0 }}
                transition={{ duration: 0.4, delay: 0.1 }}
-               className="bg-bg-surface rounded-[2.5rem] p-8 md:p-12 shadow-xl shadow-black/5 border border-border-main"
+               className="bg-bg-surface rounded-2xl sm:rounded-[2.5rem] p-5 sm:p-8 md:p-10 shadow-xl shadow-black/5 border border-border-main"
             >
-              <div className="flex items-center gap-4 mb-8">
-                <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center text-primary">
-                  <FiCreditCard size={24} />
+              <div className="flex items-center gap-3 sm:gap-4 mb-6 sm:mb-8">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-xl sm:rounded-2xl flex items-center justify-center text-primary flex-shrink-0">
+                  <FiCreditCard size={20} />
                 </div>
-                <h2 className="text-2xl font-display font-bold text-text-main">Payment Method</h2>
+                <h2 className="text-xl sm:text-2xl font-display font-bold text-text-main">Payment Method</h2>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                 {(settings.paymentMethods?.cod ?? true) && (
                     <button
+                    type="button"
                     onClick={() => !isSubmitting && setPaymentMethod("COD")}
                     disabled={isSubmitting}
-                    className={`flex items-center gap-4 p-6 rounded-2xl border-2 transition-all ${
-                        paymentMethod === "COD" ? "border-primary bg-primary/5" : "border-gray-100 hover:border-gray-200"
+                    className={`flex items-center gap-3.5 sm:gap-4 p-4 sm:p-5 rounded-2xl border-2 transition-all ${
+                        paymentMethod === "COD" ? "border-primary bg-primary/5" : "border-border-main hover:border-primary/30"
                     } disabled:opacity-50`}
                     >
                     <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${paymentMethod === "COD" ? "border-primary" : "border-gray-300"}`}>
@@ -846,53 +949,58 @@ export default function CheckoutPage() {
                     </button>
                 )}
 
-                {(settings.paymentMethods?.online ?? true) && (
-                  <>
+                {(settings.paymentMethods?.upi ?? true) && (
                     <button
-                      onClick={() => {
-                        if (!isSubmitting) {
-                          setPaymentMethod("Online");
-                          setPaymentSubMethod("UPI");
-                        }
-                      }}
-                      disabled={isSubmitting}
-                      className={`flex items-center gap-4 p-6 rounded-2xl border-2 transition-all ${
-                          paymentMethod === "Online" && paymentSubMethod === "UPI" ? "border-primary bg-primary/5" : "border-gray-100 hover:border-gray-200"
-                      } disabled:opacity-50`}
+                    type="button"
+                    onClick={() => !isSubmitting && setPaymentMethod("UPI")}
+                    disabled={isSubmitting}
+                    className={`flex items-center gap-4 p-6 rounded-2xl border-2 transition-all md:col-span-2 ${
+                        paymentMethod === "UPI" ? "border-primary bg-primary/5" : "border-gray-100 hover:border-gray-200"
+                    } disabled:opacity-50`}
                     >
-                      <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${paymentMethod === "Online" && paymentSubMethod === "UPI" ? "border-primary" : "border-gray-300"}`}>
-                          {paymentMethod === "Online" && paymentSubMethod === "UPI" && <div className="w-3 h-3 bg-primary rounded-full" />}
-                      </div>
-                      <div className="text-left">
-                          <p className="font-bold text-text-main">UPI / UPI Apps</p>
-                          <p className="text-sm text-text-muted">Pay via GPay, PhonePe, Paytm, etc.</p>
-                      </div>
+                    <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${paymentMethod === "UPI" ? "border-primary" : "border-gray-300"}`}>
+                        {paymentMethod === "UPI" && <div className="w-3 h-3 bg-primary rounded-full" />}
+                    </div>
+                    <div className="text-left flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <p className="font-bold text-text-main flex items-center gap-1.5">
+                                <FiSmartphone className="text-primary" /> Pay via UPI
+                            </p>
+                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-green-100 text-green-700">
+                                {isMobile ? "Opens UPI App" : "Scan QR"}
+                            </span>
+                        </div>
+                        <p className="text-sm text-text-muted mt-0.5">
+                            {isMobile
+                                ? "Redirects to GPay, PhonePe, Paytm or BHIM with auto-verification"
+                                : settings.paymentMethods?.upiId
+                                ? "Scan Merchant UPI QR from your phone & confirm with UTR"
+                                : "Scan instant UPI QR via Razorpay from your phone"}
+                        </p>
+                    </div>
                     </button>
-
-                    <button
-                      onClick={() => {
-                        if (!isSubmitting) {
-                          setPaymentMethod("Online");
-                          setPaymentSubMethod("Card");
-                        }
-                      }}
-                      disabled={isSubmitting}
-                      className={`flex items-center gap-4 p-6 rounded-2xl border-2 transition-all ${
-                          paymentMethod === "Online" && paymentSubMethod === "Card" ? "border-primary bg-primary/5" : "border-gray-100 hover:border-gray-200"
-                      } disabled:opacity-50`}
-                    >
-                      <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${paymentMethod === "Online" && paymentSubMethod === "Card" ? "border-primary" : "border-gray-300"}`}>
-                          {paymentMethod === "Online" && paymentSubMethod === "Card" && <div className="w-3 h-3 bg-primary rounded-full" />}
-                      </div>
-                      <div className="text-left">
-                          <p className="font-bold text-text-main">Cards / Netbanking</p>
-                          <p className="text-sm text-text-muted">Debit/Credit Card, Netbanking, Wallet</p>
-                      </div>
-                    </button>
-                  </>
                 )}
 
-                {!isOrderPlaced && (!items.length || (!(settings.paymentMethods?.cod ?? true) && !(settings.paymentMethods?.online ?? true))) && (
+                {(settings.paymentMethods?.online ?? true) && (
+                    <button
+                    type="button"
+                    onClick={() => !isSubmitting && setPaymentMethod("Online")}
+                    disabled={isSubmitting}
+                    className={`flex items-center gap-4 p-6 rounded-2xl border-2 transition-all ${
+                        paymentMethod === "Online" ? "border-primary bg-primary/5" : "border-gray-100 hover:border-gray-200"
+                    } disabled:opacity-50`}
+                    >
+                    <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${paymentMethod === "Online" ? "border-primary" : "border-gray-300"}`}>
+                        {paymentMethod === "Online" && <div className="w-3 h-3 bg-primary rounded-full" />}
+                    </div>
+                    <div className="text-left">
+                        <p className="font-bold text-text-main">Online Payment</p>
+                        <p className="text-sm text-text-muted">Cards, Netbanking &amp; Wallets</p>
+                    </div>
+                    </button>
+                )}
+
+                {!isOrderPlaced && (!items.length || (!(settings.paymentMethods?.cod ?? true) && !(settings.paymentMethods?.online ?? true) && !(settings.paymentMethods?.upi ?? true))) && (
                      <div className="col-span-2 p-4 bg-red-50 text-red-600 rounded-xl text-center text-sm font-bold">
                         No payment methods available. Please contact support.
                      </div>
@@ -907,9 +1015,9 @@ export default function CheckoutPage() {
                initial={{ opacity: 0, x: 20 }}
                animate={{ opacity: 1, x: 0 }}
                transition={{ duration: 0.4, delay: 0.2 }}
-               className="bg-bg-surface rounded-[2.5rem] p-8 md:p-10 text-text-main border border-border-main shadow-2xl sticky top-28"
+               className="bg-bg-surface rounded-2xl sm:rounded-[2.5rem] p-5 sm:p-8 md:p-10 text-text-main border border-border-main shadow-2xl sticky top-28"
             >
-              <h2 className="text-2xl font-display font-bold mb-8">Your Order</h2>
+              <h2 className="text-xl sm:text-2xl font-display font-bold mb-6 sm:mb-8">Your Order</h2>
               
               <div className="space-y-6 mb-8 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
                 {items.filter(item => item.product).map((item, i) => (
@@ -958,24 +1066,24 @@ export default function CheckoutPage() {
                 ))}
               </div>
 
-              <div className="space-y-4 pt-6 border-t border-white/10">
-                <div className="flex justify-between text-gray-400">
+              <div className="space-y-3.5 pt-5 border-t border-border-main">
+                <div className="flex justify-between text-sm text-text-muted">
                   <span>Subtotal</span>
-                  <span>{formatPrice(subtotal)}</span>
+                  <span className="font-semibold text-text-main">{formatPrice(subtotal)}</span>
                 </div>
-                 <div className="flex justify-between text-gray-400">
+                 <div className="flex justify-between text-sm text-text-muted">
                   <span>Tax ({settings.taxRate}%)</span>
-                  <span>{formatPrice(taxAmount)}</span>
+                  <span className="font-semibold text-text-main">{formatPrice(taxAmount)}</span>
                 </div>
-                <div className="flex justify-between text-gray-400">
+                <div className="flex justify-between text-sm text-text-muted">
                   <span>Shipping</span>
-                  <span className={shippingCost === 0 ? "text-primary font-bold" : ""}>
+                  <span className={shippingCost === 0 ? "text-primary font-bold" : "font-semibold text-text-main"}>
                     {shippingCost === 0 ? "FREE" : formatPrice(shippingCost)}
                   </span>
                 </div>
 
                 {/* Coupon Code Section */}
-                <div className="pt-4 border-t border-white/10">
+                <div className="pt-4 border-t border-border-main">
                     <div className="flex gap-2">
                         <input 
                             type="text" 
@@ -983,12 +1091,13 @@ export default function CheckoutPage() {
                             onChange={(e) => setCouponCode(e.target.value)}
                             placeholder="Promo Code" 
                             disabled={appliedCoupon || isSubmitting}
-                            className="bg-white/10 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white w-full outline-none placeholder:text-gray-500 focus:border-primary transition-all disabled:opacity-50 uppercase font-mono"
+                            className="bg-bg-section/50 border border-border-main rounded-xl px-4 py-2.5 text-sm text-text-main w-full outline-none placeholder:text-text-muted/70 focus:border-primary transition-all disabled:opacity-50 uppercase font-mono"
                         />
                         <button 
+                            type="button"
                             onClick={() => appliedCoupon ? handleRemoveCoupon() : handleApplyCoupon()}
                             disabled={isValidatingCoupon || (!couponCode && !appliedCoupon) || isSubmitting}
-                            className={`${appliedCoupon ? "bg-red-500/10 text-red-500 hover:bg-red-500/20" : "bg-white text-gray-900 hover:bg-gray-100"} px-4 rounded-xl font-bold text-sm disabled:opacity-50 transition-all flex items-center gap-1`}
+                            className={`${appliedCoupon ? "bg-red-500/10 text-red-500 hover:bg-red-500/20" : "bg-btn-dark text-btn-text hover:bg-btn-dark-hover"} px-4 rounded-xl font-bold text-sm disabled:opacity-50 transition-all flex items-center gap-1 flex-shrink-0`}
                         >
                             {isValidatingCoupon ? "..." : appliedCoupon ? <><FiX /> Remove</> : "Apply"}
                         </button>
@@ -997,6 +1106,7 @@ export default function CheckoutPage() {
                     {/* View Offers Button */}
                      {userInfo && !appliedCoupon && (
                         <button
+                          type="button"
                           onClick={() => setIsCouponsModalOpen(true)}
                           disabled={isLoadingCoupons}
                           className="text-primary text-xs font-bold mt-2 hover:underline flex items-center gap-1 disabled:opacity-50"
@@ -1008,6 +1118,7 @@ export default function CheckoutPage() {
                      
                      {!userInfo && (
                         <button
+                          type="button"
                           onClick={() => setAuthModalOpen(true, "login")}
                           className="text-primary text-xs font-bold mt-2 hover:underline flex items-center gap-1"
                         >
@@ -1015,14 +1126,15 @@ export default function CheckoutPage() {
                         </button>
                      )}
 
-                    {couponError && <p className="text-red-400 text-xs mt-2">{couponError}</p>}
+                    {couponError && <p className="text-red-500 text-xs mt-2">{couponError}</p>}
                     {appliedCoupon && (
-                        <div className="flex justify-between items-center text-green-400 text-sm mt-3">
+                        <div className="flex justify-between items-center text-green-600 text-sm mt-3 font-semibold">
                             <span className="flex items-center gap-2">
                                 Discount ({appliedCoupon.code})
                                 <button 
+                                    type="button"
                                     onClick={handleRemoveCoupon}
-                                    className="p-1 hover:bg-green-400/10 rounded-full transition-colors"
+                                    className="p-1 hover:bg-green-500/10 rounded-full transition-colors"
                                     title="Remove Coupon"
                                 >
                                     <FiX size={14} />
@@ -1033,20 +1145,20 @@ export default function CheckoutPage() {
                     )}
                 </div>
 
-                <div className="flex justify-between text-2xl font-display font-bold pt-4 text-white">
+                <div className="flex justify-between text-xl sm:text-2xl font-display font-bold pt-4 border-t border-border-main text-text-main">
                   <span>Total</span>
                   <span>{formatPrice(Math.max(0, total - (appliedCoupon?.discountAmount || 0)))}</span>
                 </div>
               </div>
 
-              <div className="mt-8 space-y-4">
+              <div className="mt-6 space-y-3">
                 {hasBulk && (
-                  <div className="bg-orange-50/10 border border-orange-500/20 rounded-2xl p-4 text-orange-200/90 text-sm leading-relaxed">
-                    <span className="font-bold text-orange-400">Note:</span> Your order contains bulk items (3+ units). These require custom manufacturing before dispatch.
+                  <div className="bg-orange-50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-500/30 rounded-2xl p-4 text-orange-800 dark:text-orange-200 text-xs sm:text-sm leading-relaxed">
+                    <span className="font-bold text-orange-600 dark:text-orange-400">Note:</span> Your order contains bulk items (3+ units). These require custom manufacturing before dispatch.
                   </div>
                 )}
                 {hasPreBook && (
-                  <div className="bg-primary/10 border border-primary/20 rounded-2xl p-4 text-primary-100/90 text-sm leading-relaxed">
+                  <div className="bg-primary/10 border border-primary/20 rounded-2xl p-4 text-text-main text-xs sm:text-sm leading-relaxed">
                     <span className="font-bold text-primary">Note:</span> Your order contains pre-book items. These will be delivered within 10 days from order confirmation.
                   </div>
                 )}
@@ -1054,10 +1166,16 @@ export default function CheckoutPage() {
 
               <button
                 onClick={handlePlaceOrder}
-                disabled={isSubmitting}
+                disabled={isSubmitting || !paymentMethod}
                 className="w-full bg-primary hover:bg-secondary text-white py-5 rounded-[1.5rem] font-bold mt-6 transition-all flex items-center justify-center gap-3 active:scale-95 disabled:opacity-50"
               >
-                {isSubmitting ? "Processing..." : "Complete Purchase"}
+                {isSubmitting
+                  ? "Processing..."
+                  : paymentMethod === "UPI"
+                  ? isMobile
+                    ? "Pay via UPI App"
+                    : "Show UPI QR Code"
+                  : "Complete Purchase"}
                 <FiCheckCircle size={20} />
               </button>
 
@@ -1168,6 +1286,34 @@ export default function CheckoutPage() {
                 </div>
             )}
         </AnimatePresence>
+
+        {/* Desktop Direct UPI QR Modal */}
+        <UpiQrModal
+          isOpen={isUpiModalOpen}
+          onClose={() => {
+            setIsUpiModalOpen(false);
+            toast("UPI payment pending. You can retry anytime.");
+          }}
+          order={pendingUpiOrder}
+          upiId={settings.paymentMethods?.upiId || ""}
+          merchantName={settings.paymentMethods?.upiMerchantName || settings.siteName || "GRABSZY"}
+          formatPrice={formatPrice}
+          onSuccess={(orderId) => {
+            setIsUpiModalOpen(false);
+            setIsOrderPlaced(true);
+            clearCart();
+            router.push(`/checkout/success/${orderId}`);
+          }}
+          onSwitchToRazorpay={
+            (settings.paymentMethods?.online ?? true)
+              ? () => {
+                  setIsUpiModalOpen(false);
+                  setIsSubmitting(true);
+                  handleRazorpayPayment({ upiOnly: true });
+                }
+              : null
+          }
+        />
       </div>
     </main>
   );

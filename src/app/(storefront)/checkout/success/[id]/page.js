@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { FiCheckCircle, FiShoppingBag, FiArrowRight } from "react-icons/fi";
+import { FiCheckCircle, FiShoppingBag, FiClock } from "react-icons/fi";
 import { useEffect, useState } from "react";
 import confetti from "canvas-confetti";
 import { useUserStore } from "@/store/userStore";
@@ -14,6 +14,9 @@ export default function CheckoutSuccessPage() {
   const [orderFriendlyId, setOrderFriendlyId] = useState("");
   const [orderEmail, setOrderEmail] = useState("");
   const [isGuest, setIsGuest] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState("");
+  const [paymentStatus, setPaymentStatus] = useState("");
+  const [transactionId, setTransactionId] = useState("");
 
   useEffect(() => {
     setMounted(true);
@@ -27,6 +30,9 @@ export default function CheckoutSuccessPage() {
           setOrderFriendlyId(data.orderId);
           setOrderEmail(data.shippingAddress?.email || "");
           setIsGuest(!data.user);
+          setPaymentMethod(data.paymentMethod || "");
+          setPaymentStatus(data.paymentStatus || "");
+          setTransactionId(data.transactionId || "");
         }
       } catch (err) {
         console.error("Failed to fetch order details", err);
@@ -70,10 +76,21 @@ export default function CheckoutSuccessPage() {
           Thank you for your purchase. Your order has been placed successfully.
         </p>
 
-        <div className="bg-bg-section/50 rounded-2xl p-4 mb-8 border border-border-main">
+        <div className="bg-bg-section/50 rounded-2xl p-4 mb-6 border border-border-main">
           <p className="text-sm text-text-muted uppercase tracking-wider font-bold mb-1">Order ID</p>
           <p className="text-xl font-mono font-bold text-text-main">#{orderFriendlyId || id.slice(-6).toUpperCase()}</p>
         </div>
+
+        {paymentMethod === "UPI" && paymentStatus === "pending" && (
+          <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/40 rounded-2xl p-4 mb-6 text-left">
+            <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-bold text-sm mb-1">
+              <FiClock className="flex-shrink-0" /> UPI Payment Verification Pending
+            </div>
+            <p className="text-xs text-amber-700 dark:text-amber-200/80 leading-relaxed">
+              We have received your UPI transaction reference{transactionId ? ` (${transactionId})` : ""}. Our team will verify and confirm your payment shortly.
+            </p>
+          </div>
+        )}
 
         <div className="space-y-4">
           {!userInfo && isGuest ? (

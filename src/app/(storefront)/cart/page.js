@@ -3,7 +3,6 @@
 import { useCartStore } from "@/store/cartStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import CartItem from "@/components/CartItem";
-import Breadcrumbs from "@/components/Breadcrumbs";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { FiShoppingBag, FiArrowRight } from "react-icons/fi";
@@ -79,14 +78,14 @@ export default function CartPage() {
   );
 
   return (
-    <main className="bg-bg-main min-h-screen pb-8 md:pb-12">
+    <main className="bg-bg-main min-h-screen pt-4 pb-8 md:pb-12">
       <div className="container mx-auto px-4 md:px-8">
 
-        <h1 className="text-3xl md:text-4xl font-display font-bold mb-8 text-text-main">Shopping Cart</h1>
+        <h1 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold mb-5 sm:mb-8 text-text-main">Shopping Cart</h1>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12">
           {/* Cart Items */}
-          <div className="lg:col-span-8 space-y-6">
+          <div className="lg:col-span-8 space-y-4 sm:space-y-6">
             <AnimatePresence>
               {items.filter(item => item.product).map((item, index) => (
                 <motion.div
@@ -112,9 +111,9 @@ export default function CartPage() {
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
-              className="bg-bg-surface rounded-[2.5rem] p-8 shadow-xl shadow-black/5 border border-border-main sticky top-28"
+              className="bg-bg-surface rounded-2xl sm:rounded-[2.5rem] p-5 sm:p-8 shadow-xl shadow-black/5 border border-border-main sticky top-28"
             >
-              <h2 className="text-2xl font-display font-bold mb-8 text-text-main">Order Summary</h2>
+              <h2 className="text-xl sm:text-2xl font-display font-bold mb-5 sm:mb-8 text-text-main">Order Summary</h2>
               
               <div className="space-y-4 mb-8">
                 <div className="flex justify-between text-text-muted">

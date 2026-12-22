@@ -6,7 +6,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import { FiChevronDown, FiHelpCircle, FiSearch, FiMessageCircle } from "react-icons/fi";
 import Link from "next/link";
-import Breadcrumbs from "@/components/Breadcrumbs";
 
 export default function FAQPage() {
   const [openId, setOpenId] = useState(null);

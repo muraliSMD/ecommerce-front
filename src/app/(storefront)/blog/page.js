@@ -5,7 +5,6 @@ import { api } from "@/lib/api";
 import Link from "next/link";
 import { format } from "date-fns";
 import Image from "next/image";
-import Breadcrumbs from "@/components/Breadcrumbs";
 
 export default function BlogListPage() {
   const { data: blogs, isLoading } = useQuery({

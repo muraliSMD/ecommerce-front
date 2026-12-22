@@ -5,7 +5,6 @@ import { api } from "@/lib/api";
 import { useCartStore } from "@/store/cartStore";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useSearchParams, usePathname, useRouter } from "next/navigation";
-import Breadcrumbs from "@/components/Breadcrumbs";
 import ZoomImage from "@/components/ZoomImage";
 import toast from "react-hot-toast";
 import { FiShoppingBag, FiHeart, FiShare2, FiMinus, FiPlus, FiStar, FiPlayCircle, FiChevronLeft, FiChevronRight, FiArrowRight } from "react-icons/fi";
@@ -208,9 +207,21 @@ export default function ProductDetails({ initialProduct }) {
     if (!product?._id) return;
     
     const trackView = () => {
+        const primaryImg =
+            product.images?.find((img) => typeof img === "string" && img.trim() !== "") ||
+            product.variants
+                ?.flatMap((v) => v.images || [])
+                .find((img) => typeof img === "string" && img.trim() !== "") ||
+            "";
         const recentViews = JSON.parse(localStorage.getItem('recent_views') || '[]');
         const updatedViews = [
-            { id: product._id, name: product.name, slug: product.slug, image: product.images?.[0] },
+            {
+                id: product._id,
+                name: product.name,
+                slug: product.slug,
+                image: primaryImg,
+                price: product.price,
+            },
             ...recentViews.filter(v => v.id !== product._id)
         ].slice(0, 10);
         localStorage.setItem('recent_views', JSON.stringify(updatedViews));
@@ -433,10 +444,10 @@ export default function ProductDetails({ initialProduct }) {
     <main className="bg-bg-main min-h-screen pb-8 md:pb-12">
       <div className="container mx-auto px-4 md:px-8">
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-start">
-          {/* Left Column: Gallery (Premium Vertical Stack with Thumbnails) */}
-          <div className="lg:col-span-7 flex flex-row gap-4 md:gap-6 relative">
-            {/* Sticky Thumbnail Strip (Desktop only for this specific look) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-16 items-start pt-3 sm:pt-4">
+          {/* Left Column: Gallery (Mobile Horizontal Swipe Carousel + Desktop Vertical Stack with Thumbnails) */}
+          <div className="lg:col-span-7 flex flex-col lg:flex-row gap-3 md:gap-6 relative min-w-0">
+            {/* Sticky Thumbnail Strip (Desktop only) */}
             <div className="hidden lg:flex flex-col gap-4 sticky top-28 self-start w-16 xl:w-20">
               {gallery.map((media, i) => (
                 <button
@@ -455,30 +466,50 @@ export default function ProductDetails({ initialProduct }) {
               ))}
             </div>
 
-            {/* Main Image Stack */}
-            <div className="flex-1 space-y-4 md:space-y-6">
-              {gallery.map((media, i) => (
-                <div 
-                  key={i} 
-                  ref={el => imageRefs.current[i] = el}
-                  className="bg-white rounded-3xl md:rounded-[2.5rem] p-2 md:p-3 shadow-2xl shadow-black/5 border border-border-main relative overflow-hidden group"
-                >
-                  <div className="aspect-square rounded-2xl md:rounded-[2rem] overflow-hidden bg-bg-surface relative border border-border-main flex items-center justify-center">
-                    {media.type === 'video' ? (
-                        <video 
-                          src={media.url} 
-                          autoPlay 
-                          muted 
-                          loop 
-                          playsInline
-                          className="w-full h-full object-cover" 
-                        />
-                    ) : (
-                        <ZoomImage src={media.url} zoomAmount={250} height={1000} priority={i === 0} />
+            {/* Main Image Gallery: Swipeable Carousel on Mobile, Vertical Stack on Desktop */}
+            <div className="flex-1 min-w-0">
+              <div className="flex lg:block gap-3 overflow-x-auto lg:overflow-visible snap-x snap-mandatory scrollbar-hide lg:space-y-6 pb-2 lg:pb-0">
+                {gallery.map((media, i) => (
+                  <div 
+                    key={i} 
+                    ref={el => imageRefs.current[i] = el}
+                    className={`${gallery.length > 1 ? "w-[86vw] sm:w-[75vw]" : "w-full"} lg:w-full flex-shrink-0 snap-center bg-bg-surface rounded-2xl md:rounded-[2.5rem] p-1.5 sm:p-2 md:p-3 shadow-xl shadow-black/5 border border-border-main relative overflow-hidden group`}
+                  >
+                    <div className="aspect-[4/5] sm:aspect-square rounded-xl md:rounded-[2rem] overflow-hidden bg-bg-surface relative border border-border-main flex items-center justify-center">
+                      {media.type === 'video' ? (
+                          <video 
+                            src={media.url} 
+                            autoPlay 
+                            muted 
+                            loop 
+                            playsInline
+                            className="w-full h-full object-cover" 
+                          />
+                      ) : (
+                          <ZoomImage src={media.url} zoomAmount={250} height={1000} priority={i === 0} />
+                      )}
+                    </div>
+                    {gallery.length > 1 && (
+                      <span className="lg:hidden absolute bottom-3.5 right-3.5 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md text-white text-[10px] font-bold">
+                        {i + 1} / {gallery.length}
+                      </span>
                     )}
                   </div>
+                ))}
+              </div>
+              {gallery.length > 1 && (
+                <div className="flex lg:hidden items-center justify-center gap-1.5 mt-2">
+                  {gallery.map((_, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => scrollToImage(i)}
+                      aria-label={`View image ${i + 1}`}
+                      className="w-2 h-2 rounded-full bg-text-muted/30 hover:bg-primary transition-colors"
+                    />
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
           </div>
 
@@ -500,7 +531,7 @@ export default function ProductDetails({ initialProduct }) {
                 {product.name.toLowerCase()}
               </h1>
               
-              <div className="flex items-center gap-4 order-4 lg:order-4">
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-4 order-4 lg:order-4">
                 {(() => {
                   const currentPrice = selectedVariant?.price ?? product.price;
                   const mrp = selectedVariant?.mrp ?? product.mrp;
@@ -579,7 +610,7 @@ export default function ProductDetails({ initialProduct }) {
               {(product.color || product.size || product.length || product.age || product.silkType || product.withBlouse || product.blouseMeter) && (
                 <div className="bg-bg-section/30 dark:bg-bg-section/10 p-4 rounded-2xl border border-border-main space-y-3 w-full sm:w-max sm:min-w-[50%] order-9 mt-6 lg:order-5 lg:mt-0">
                   <p className="text-[12px] font-bold text-text-muted uppercase tracking-widest">Product Specifications</p>
-                  <div className="grid grid-cols-2 gap-x-8 gap-y-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5">
                     {product.color && (
                       <div className="flex items-center gap-2">
                          <span className="text-sm md:text-base text-text-muted">Color:</span>
@@ -922,21 +953,21 @@ export default function ProductDetails({ initialProduct }) {
 
             {/* Quantity and Actions */}
             {/* Quantity and Actions */}
-            <div className="flex flex-col gap-6 pt-4 order-11 lg:order-9">
+            <div className="flex flex-col gap-4 sm:gap-6 pt-3 sm:pt-4 order-11 lg:order-9">
               {/* Utility Section: Quantity, Wishlist, Share */}
-              <div className="flex items-center gap-4">
-                <div className="flex items-center bg-bg-surface border border-border-main rounded-2xl p-1.5 shadow-sm">
+              <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+                <div className="flex items-center bg-bg-surface border border-border-main rounded-2xl p-1 sm:p-1.5 shadow-sm">
                   <button 
                     onClick={() => setQuantity(q => Math.max(1, q - 1))}
-                    className="w-10 h-10 flex items-center justify-center text-text-main/60 hover:text-primary transition-colors hover:bg-bg-section rounded-lg"
+                    className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-text-main/60 hover:text-primary transition-colors hover:bg-bg-section rounded-lg"
                     disabled={isOutOfStock}
                   >
                     <FiMinus />
                   </button>
-                  <span className="w-10 text-center font-bold text-lg text-text-main">{quantity}</span>
+                  <span className="w-9 sm:w-10 text-center font-bold text-base sm:text-lg text-text-main">{quantity}</span>
                   <button 
                     onClick={() => setQuantity(q => isPreBook ? q + 1 : Math.min(stock, q + 1))}
-                    className="w-10 h-10 flex items-center justify-center text-text-main/60 hover:text-primary transition-colors hover:bg-bg-section rounded-lg"
+                    className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-text-main/60 hover:text-primary transition-colors hover:bg-bg-section rounded-lg"
                     disabled={isOutOfStock && !isPreBook || (!isPreBook && quantity >= stock)}
                   >
                     <FiPlus />
@@ -953,27 +984,27 @@ export default function ProductDetails({ initialProduct }) {
                       toast.success("Added to Wishlist");
                     }
                   }}
-                  className={`w-14 h-14 flex items-center justify-center border-2 rounded-2xl transition-all ${
+                  className={`w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center border-2 rounded-2xl transition-all ${
                       isInWishlist(product._id) 
                       ? "border-red-100 bg-red-50 text-red-500" 
-                      : "border-gray-100 text-gray-400 hover:text-red-500 hover:border-red-100 hover:bg-red-50/50"
+                      : "border-border-main text-text-muted hover:text-red-500 hover:border-red-100 hover:bg-red-50/50"
                   }`}
                   title="Wishlist"
                 >
-                  <FiHeart size={24} className={isInWishlist(product._id) ? "fill-current" : ""} />
+                  <FiHeart size={20} className={isInWishlist(product._id) ? "fill-current" : ""} />
                 </button>
 
                 <button 
                   onClick={handleShare}
-                  className="w-14 h-14 flex items-center justify-center border-2 rounded-2xl transition-all border-gray-100 text-gray-400 hover:text-primary hover:border-primary/30 hover:bg-primary/5"
+                  className="w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center border-2 rounded-2xl transition-all border-border-main text-text-muted hover:text-primary hover:border-primary/30 hover:bg-primary/5"
                   title="Share Product"
                 >
-                  <FiShare2 size={24} />
+                  <FiShare2 size={20} />
                 </button>
               </div>
 
               {/* Purchase Section: Add to Cart & Buy Now */}
-              <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex flex-row gap-2.5 sm:gap-4">
                 {(!isPreBook && !isOutOfStock) && (
                   <button
                     disabled={!canAdd}
@@ -982,9 +1013,9 @@ export default function ProductDetails({ initialProduct }) {
                       toast.success("Added to GRABSZY Cart!");
                       setQuantity(1);
                     }}
-                    className="flex-1 flex items-center justify-center gap-3 py-4 md:py-5 rounded-2xl font-bold text-white transition-all active:scale-95 shadow-xl text-base md:text-lg bg-primary hover:bg-secondary shadow-primary/20"
+                    className="flex-1 flex items-center justify-center gap-2 sm:gap-3 py-3.5 sm:py-4 md:py-5 px-3 rounded-2xl font-bold text-white transition-all active:scale-95 shadow-xl text-sm sm:text-base md:text-lg bg-primary hover:bg-secondary shadow-primary/20 whitespace-nowrap"
                   >
-                    <FiShoppingBag size={20} />
+                    <FiShoppingBag size={18} />
                     Add to Cart
                   </button>
                 )}
@@ -995,13 +1026,13 @@ export default function ProductDetails({ initialProduct }) {
                     addToCart(product, quantity, selectedVariant);
                     router.push(isPreBook ? '/cart' : '/checkout');
                   }}
-                  className={`flex-1 flex items-center justify-center gap-3 py-4 md:py-5 rounded-2xl font-bold transition-all active:scale-95 shadow-xl text-base md:text-lg ${
+                  className={`flex-1 flex items-center justify-center gap-2 sm:gap-3 py-3.5 sm:py-4 md:py-5 px-3 rounded-2xl font-bold transition-all active:scale-95 shadow-xl text-sm sm:text-base md:text-lg whitespace-nowrap ${
                     !canAdd
                       ? "bg-bg-section/50 cursor-not-allowed text-text-muted/50" 
                       : "bg-btn-dark hover:bg-btn-dark-hover text-btn-text shadow-gray-900/20"
                   }`}
                 >
-                  <FiArrowRight size={20} />
+                  <FiArrowRight size={18} />
                   {isOutOfStock ? "Out of Stock" : isPreBook ? "Pre-book Now" : "Buy Now"}
                 </button>
               </div>

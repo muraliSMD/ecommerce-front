@@ -28,6 +28,13 @@ export const useSettingsStore = create(
         supportEmail: "support@grabszy.com",
         supportPhone: "+91 8610773865",
         address: "54/1 Ottar Street, Omalur, Salem 636455, Tamil Nadu, India",
+        paymentMethods: {
+          cod: true,
+          online: true,
+          upi: true,
+          upiId: "",
+          upiMerchantName: ""
+        },
         marketing: {
           showChatbot: true,
           whatsappNumber: ""
@@ -68,7 +75,7 @@ export const useSettingsStore = create(
       formatPrice: (amount) => {
         const { currency } = get().settings;
         const symbol = CURRENCY_SYMBOLS[currency] || "$";
-        return `${symbol}${Number(amount).toFixed(2)}`;
+        return `${symbol}${Number(amount || 0).toFixed(2)}`;
       }
     }),
     {

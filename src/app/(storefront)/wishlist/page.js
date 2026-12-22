@@ -6,7 +6,6 @@ import Image from "next/image";
 import { FiTrash2, FiShoppingCart, FiHeart, FiShare2, FiCopy, FiCheck, FiX } from "react-icons/fi";
 import { useCartStore } from "@/store/cartStore";
 import { useState } from "react";
-import Breadcrumbs from "@/components/Breadcrumbs";
 import toast from "react-hot-toast";
 
 export default function WishlistPage() {

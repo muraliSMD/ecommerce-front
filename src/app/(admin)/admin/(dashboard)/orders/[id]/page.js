@@ -380,7 +380,7 @@ export default function AdminOrderDetails() {
                                 Mark as Paid
                              </button>
                          )}
-                         {(order.paymentMethod === 'Online' || order.paymentMethod === 'Razorpay') && order.paymentStatus === 'Paid' && (
+                         {(order.paymentMethod === 'Online' || order.paymentMethod === 'Razorpay' || (order.paymentMethod === 'UPI' && order.razorpayOrderId)) && order.paymentStatus === 'Paid' && (
                              <button
                                 onClick={() => {
                                     if(confirm('Are you sure you want to refund this payment? The funds will be returned to the customer via Razorpay.')) {
@@ -395,6 +395,37 @@ export default function AdminOrderDetails() {
                          )}
                      </div>
                   </div>
+                  {order.paymentMethod === 'UPI' && !order.razorpayOrderId && order.paymentStatus !== 'Paid' && order.paymentStatus !== 'Refunded' && (
+                      <div className="col-span-2 bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-3">
+                         <div>
+                            <p className="text-xs font-bold uppercase tracking-wider text-amber-800">
+                               Direct UPI Verification Required
+                            </p>
+                            <p className="text-xs text-amber-700 mt-1">
+                               Verify UTR <span className="font-mono font-bold">{order.transactionId || 'Not submitted yet'}</span> for{" "}
+                               <span className="font-bold">{formatPrice(order.totalAmount)}</span> in your merchant UPI app before approving.
+                            </p>
+                         </div>
+                         <div className="flex flex-wrap gap-2">
+                            <button
+                               type="button"
+                               onClick={() => updateStatusMutation.mutate({ paymentStatus: 'Paid', status: 'Confirmed' })}
+                               disabled={updateStatusMutation.isPending}
+                               className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded-xl transition-colors disabled:opacity-50"
+                            >
+                               Approve &amp; Confirm Order
+                            </button>
+                            <button
+                               type="button"
+                               onClick={() => updateStatusMutation.mutate({ paymentStatus: 'Failed', status: 'Payment Failed' })}
+                               disabled={updateStatusMutation.isPending}
+                               className="px-4 py-2 bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs font-bold rounded-xl transition-colors disabled:opacity-50"
+                            >
+                               Reject / Mark Failed
+                            </button>
+                         </div>
+                      </div>
+                  )}
                   <div className="col-span-2">
                      <p className="text-xs text-gray-500 uppercase tracking-widest font-bold mb-1">Transaction ID</p>
                      <p className="font-mono text-sm text-gray-600 bg-gray-50 p-2 rounded-lg break-all">
@@ -464,7 +495,7 @@ export default function AdminOrderDetails() {
                           </button>
                       </div>
                   ) : (
-                      ['Processing', 'Shipped', 'Delivered', 'Cancelled', 'Return Requested', 'Returned'].map((status) => (
+                      ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Return Requested', 'Returned'].map((status) => (
                           <button
                             key={status}
                             onClick={() => updateStatusMutation.mutate(status)}
@@ -480,7 +511,7 @@ export default function AdminOrderDetails() {
                                 : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
                             }`}
                           >
-                             {status}
+                             {status === 'Pending' ? 'Placed' : status}
                              {order.orderStatus === status && <FiCheckCircle />}
                           </button>
                       ))

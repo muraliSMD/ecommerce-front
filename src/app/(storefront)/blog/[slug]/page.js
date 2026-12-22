@@ -7,7 +7,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { format } from "date-fns";
 import ReactMarkdown from 'react-markdown';
-import Breadcrumbs from "@/components/Breadcrumbs";
 import { FiCalendar, FiUser, FiArrowLeft, FiShare2, FiHeart } from "react-icons/fi";
 import { motion, useScroll, useSpring } from "framer-motion";
 import { useState } from "react";
