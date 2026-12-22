@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { FiInstagram, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { optimizeImageUrl, BLUR_DATA_URL } from "@/lib/imageOptimizer";
 
 const InstagramSection = () => {
   const scrollRef = useRef(null);
@@ -106,10 +107,12 @@ const InstagramSection = () => {
                 className="w-[46%] min-w-[165px] md:min-w-[230px] md:w-[230px] aspect-[4/5] rounded-2xl overflow-hidden relative group cursor-pointer snap-start flex-shrink-0 border border-border-main/60"
               >
                 <Image
-                  src={item.imageUrl}
+                  src={optimizeImageUrl(item.imageUrl, { width: 500 })}
                   alt={item.caption || "Instagram Post"}
                   fill
                   sizes="(max-width: 768px) 220px, 260px"
+                  placeholder="blur"
+                  blurDataURL={BLUR_DATA_URL}
                   className="object-cover transition-transform duration-700 group-hover:scale-108"
                 />
 

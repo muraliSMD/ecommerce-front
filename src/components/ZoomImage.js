@@ -1,12 +1,16 @@
 "use client";
 import { useState } from "react";
 import Image from "next/image";
+import { optimizeImageUrl, BLUR_DATA_URL } from "@/lib/imageOptimizer";
 
-export default function ZoomImage({ src, zoomAmount = 200, height = 450 }) {
+export default function ZoomImage({ src, zoomAmount = 200, priority = false }) {
   const [backgroundPos, setBackgroundPos] = useState("center");
   const [isZoomed, setIsZoomed] = useState(false);
 
   if (!src) return null; // Prevent empty string warnings
+
+  const displaySrc = optimizeImageUrl(src, { width: 1000 });
+  const zoomedSrc = optimizeImageUrl(src, { width: 1800 });
 
   return (
     <div
@@ -29,19 +33,23 @@ export default function ZoomImage({ src, zoomAmount = 200, height = 450 }) {
     >
       {/* Main image */}
       <Image
-        src={src}
+        src={displaySrc}
         alt="Product Zoom"
         fill
+        priority={priority}
+        fetchPriority={priority ? "high" : "auto"}
+        placeholder="blur"
+        blurDataURL={BLUR_DATA_URL}
         className="object-contain transition-transform duration-300"
-        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 55vw, 720px"
       />
 
       {/* Zoom overlay */}
       {isZoomed && (
         <div
-          className="absolute inset-0 z-10 bg-white" // Added z-10 and bg-white
+          className="absolute inset-0 z-10 bg-white"
           style={{
-            backgroundImage: `url(${src})`,
+            backgroundImage: `url(${zoomedSrc})`,
             backgroundRepeat: "no-repeat",
             backgroundSize: `${zoomAmount}%`,
             backgroundPosition: backgroundPos,

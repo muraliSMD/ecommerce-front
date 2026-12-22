@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { FiArrowRight, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { optimizeImageUrl, BLUR_DATA_URL } from "@/lib/imageOptimizer";
 
 const POSITION_CLASSES = {
   center: "object-center",
@@ -22,7 +23,7 @@ const TEXT_ALIGN_CLASSES = {
 
 const AUTOPLAY_MS = 5500;
 
-export default function HeroSlider() {
+export default function HeroSlider({ initialSlides } = {}) {
   const [index, setIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const isDraggingRef = useRef(false);
@@ -33,6 +34,8 @@ export default function HeroSlider() {
       const { data } = await api.get("/hero-slides");
       return Array.isArray(data) ? data.filter((s) => s.isActive !== false) : [];
     },
+    initialData: Array.isArray(initialSlides) ? initialSlides : undefined,
+    staleTime: 60 * 1000,
   });
 
   const slideCount = slides?.length || 0;
@@ -92,8 +95,10 @@ export default function HeroSlider() {
       ? currentSlide.link.trim()
       : "/shop";
   const ctaLabel = currentSlide.ctaText?.trim() || "Shop Collection";
-  const desktopImage = currentSlide.image;
-  const mobileImage = currentSlide.mobileImage?.trim() || currentSlide.image;
+  const desktopImage = optimizeImageUrl(currentSlide.image, { width: 1440 });
+  const mobileImage = currentSlide.mobileImage?.trim()
+    ? optimizeImageUrl(currentSlide.mobileImage.trim(), { width: 800 })
+    : desktopImage;
 
   const renderSlideVisual = (imgSrc, extraVisibilityClass = "") => {
     if (isNatural) {
@@ -102,9 +107,11 @@ export default function HeroSlider() {
           <Image
             src={imgSrc}
             alt={currentSlide.title || "Banner"}
-            width={0}
-            height={0}
+            width={1440}
+            height={560}
             sizes="(max-width: 1024px) 100vw, 1440px"
+            placeholder="blur"
+            blurDataURL={BLUR_DATA_URL}
             className={`w-full h-auto min-h-[250px] sm:min-h-[340px] max-h-[340px] sm:max-h-[440px] lg:max-h-[520px] block object-cover ${positionClass} select-none pointer-events-none`}
             priority={safeIndex === 0}
             fetchPriority={safeIndex === 0 ? "high" : "auto"}
@@ -121,6 +128,8 @@ export default function HeroSlider() {
             alt={currentSlide.title || "Banner"}
             fill
             sizes="(max-width: 1024px) 100vw, 1440px"
+            placeholder="blur"
+            blurDataURL={BLUR_DATA_URL}
             className={`object-cover ${positionClass} select-none pointer-events-none`}
             priority={safeIndex === 0}
             fetchPriority={safeIndex === 0 ? "high" : "auto"}
@@ -133,11 +142,11 @@ export default function HeroSlider() {
     return (
       <div className={`relative w-full h-full overflow-hidden bg-bg-section/30 dark:bg-bg-section/20 ${extraVisibilityClass}`}>
         <Image
-          src={imgSrc}
+          src={optimizeImageUrl(currentSlide.image, { width: 120, quality: "auto:low" })}
           alt=""
           aria-hidden="true"
           fill
-          sizes="(max-width: 1024px) 100vw, 1440px"
+          sizes="100vw"
           className="object-cover scale-110 blur-2xl opacity-45 dark:opacity-35 select-none pointer-events-none"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/5 via-transparent to-black/10 pointer-events-none" />
@@ -146,6 +155,8 @@ export default function HeroSlider() {
           alt={currentSlide.title || "Banner"}
           fill
           sizes="(max-width: 1024px) 100vw, 1440px"
+          placeholder="blur"
+          blurDataURL={BLUR_DATA_URL}
           className={`object-contain ${positionClass} select-none pointer-events-none drop-shadow-sm`}
           priority={safeIndex === 0}
           fetchPriority={safeIndex === 0 ? "high" : "auto"}

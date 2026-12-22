@@ -14,15 +14,11 @@ export async function POST(req) {
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
     if (!keyId || !keySecret) {
-      console.error(`Razorpay keys missing. KeyID: ${keyId ? 'Set' : 'Missing'}, Secret: ${keySecret ? 'Set' : 'Missing'}`);
-      return NextResponse.json({ 
-        error: "Server configuration error: Razorpay keys missing", 
-        debug: { 
-            keyIdStatus: keyId ? 'Set' : 'Missing', 
-            keySecretStatus: keySecret ? 'Set' : 'Missing',
-            envExists: !!process.env
-        } 
-      }, { status: 500 });
+      console.error("Razorpay keys missing in server environment");
+      return NextResponse.json(
+        { error: "Payment gateway is not configured on the server" },
+        { status: 500 }
+      );
     }
 
     const razorpay = new Razorpay({
@@ -32,13 +28,14 @@ export async function POST(req) {
 
     const body = await req.json();
     const { amount, currency = "INR" } = body;
+    const numericAmount = Number(amount);
 
-    if (!amount) {
-        return NextResponse.json({ error: "Amount is required" }, { status: 400 });
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+        return NextResponse.json({ error: "A valid positive amount is required" }, { status: 400 });
     }
 
     const options = {
-      amount: Math.round(amount * 100), // amount in smallest currency unit (paise)
+      amount: Math.round(numericAmount * 100), // amount in smallest currency unit (paise)
       currency,
       receipt: `receipt_${Date.now()}`,
     };

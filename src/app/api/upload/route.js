@@ -34,13 +34,23 @@ export async function POST(request) {
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    // Upload to Cloudinary using a stream
+    const isImage = typeof file.type === 'string' && file.type.startsWith('image/');
+
+    // Upload to Cloudinary using a stream with automatic optimization for images
     const result = await new Promise((resolve, reject) => {
+      const uploadOptions = {
+        folder: 'ecommerce-products',
+        resource_type: 'auto',
+      };
+
+      if (isImage) {
+        uploadOptions.transformation = [
+          { width: 2000, height: 2000, crop: 'limit', quality: 'auto:good', fetch_format: 'auto' },
+        ];
+      }
+
       const uploadStream = cloudinary.uploader.upload_stream(
-        {
-          folder: 'ecommerce-products', // Optional: organize uploads into a folder
-          resource_type: 'auto', // Allow video uploads as well
-        },
+        uploadOptions,
         (error, result) => {
           if (error) reject(error);
           else resolve(result);
