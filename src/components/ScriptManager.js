@@ -1,8 +1,15 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Script from "next/script";
 
 export default function ScriptManager({ scripts = {} }) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const {
     googleAnalyticsId,
     googleTagManagerId,
@@ -63,18 +70,16 @@ export default function ScriptManager({ scripts = {} }) {
       )}
 
       {/* Custom Head Scripts */}
-      {customHeadScripts && (
+      {mounted && customHeadScripts && (
         <div
-          suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: customHeadScripts }}
           hidden={true}
         />
       )}
 
       {/* Custom Body Scripts (at the end) */}
-      {customBodyScripts && (
+      {mounted && customBodyScripts && (
         <div
-          suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: customBodyScripts }}
           hidden={true}
         />
