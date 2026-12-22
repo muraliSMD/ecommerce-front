@@ -64,16 +64,18 @@ export default function ScriptManager({ scripts = {} }) {
 
       {/* Custom Head Scripts */}
       {customHeadScripts && (
-        <div 
-          dangerouslySetInnerHTML={{ __html: customHeadScripts }} 
+        <div
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: customHeadScripts }}
           hidden={true}
         />
       )}
 
       {/* Custom Body Scripts (at the end) */}
       {customBodyScripts && (
-        <div 
-          dangerouslySetInnerHTML={{ __html: customBodyScripts }} 
+        <div
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: customBodyScripts }}
           hidden={true}
         />
       )}
