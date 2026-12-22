@@ -32,7 +32,6 @@ export default function Footer() {
                           alt={settings.siteName || "Logo"} 
                           fill 
                           sizes="160px"
-                          priority
                           className="object-cover object-left"
                       />
                   </div>

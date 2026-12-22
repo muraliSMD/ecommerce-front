@@ -1,3 +1,4 @@
+import { cache } from "react";
 import dbConnect from "@/lib/db";
 import Product from "@/models/Product";
 import "@/models/Category";
@@ -7,12 +8,19 @@ import { notFound } from "next/navigation";
 
 export const revalidate = 300; // Cache page for 5 minutes
 
+const getProductBySlug = cache(async (slug) => {
+  await dbConnect();
+  return Product.findOne({ slug })
+    .populate("category")
+    .populate("reviews")
+    .lean();
+});
+
 export async function generateMetadata({ params, searchParams }) {
   const { slug } = await params;
   const { color, size, length, nSize } = await searchParams;
 
-  await dbConnect();
-  const product = await Product.findOne({ slug }).select("name description images variants price mrp discount").lean();
+  const product = await getProductBySlug(slug);
 
   if (!product) return { title: "Product Not Found" };
 
@@ -69,12 +77,7 @@ export async function generateMetadata({ params, searchParams }) {
 
 export default async function Page({ params }) {
   const { slug } = await params;
-  await dbConnect();
-  
-  const product = await Product.findOne({ slug })
-    .populate("category")
-    .populate("reviews")
-    .lean();
+  const product = await getProductBySlug(slug);
 
   if (!product) {
     notFound();

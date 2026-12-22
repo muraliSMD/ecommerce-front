@@ -200,7 +200,7 @@ export default function AdminHeroSlides() {
                     <div className="w-32 h-20 bg-surface rounded-xl flex items-center justify-center border border-gray-100 overflow-hidden relative">
                         {formData.image ? (
                         <div className="relative w-full h-full">
-                            <Image src={formData.image} alt="Preview" fill className="object-cover" />
+                            <Image src={formData.image} alt="Preview" fill sizes="256px" className="object-cover" />
                         </div>
                         ) : (
                         <FiImage className="text-gray-300" size={24} />
@@ -270,7 +270,7 @@ export default function AdminHeroSlides() {
          {slides?.map((slide) => (
              <div key={slide._id} className="bg-white p-4 rounded-2xl border border-gray-100 flex flex-col md:flex-row items-center gap-6 shadow-sm hover:shadow-md transition-shadow">
                  <div className="w-full md:w-32 h-20 bg-gray-100 rounded-xl overflow-hidden relative flex-shrink-0">
-                     {slide.image && <Image src={slide.image} alt={slide.title} fill className="object-cover" />}
+                     {slide.image && <Image src={slide.image} alt={slide.title} fill sizes="128px" className="object-cover" />}
                  </div>
                  
                  <div className="flex-1 text-center md:text-left">

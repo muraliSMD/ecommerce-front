@@ -23,7 +23,11 @@ export async function GET(request) {
       .populate("category", "name slug")
       .sort({ order: 1, createdAt: -1 })
       .lean();
-    return NextResponse.json(items);
+    return NextResponse.json(items, {
+      headers: {
+        "Cache-Control": "public, s-maxage=120, stale-while-revalidate=600",
+      },
+    });
   } catch (error) {
     return NextResponse.json(
       { message: "Error fetching gallery items" },

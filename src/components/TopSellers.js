@@ -32,6 +32,7 @@ export default function TopSellers({ data }) {
                     src={product.image || '/placeholder.png'} 
                     alt={product.name} 
                     fill 
+                    sizes="48px"
                     className="object-cover"
                 />
             </div>

@@ -8,7 +8,11 @@ export async function GET() {
   await dbConnect();
   try {
     const slides = await HeroSlide.find().sort({ order: 1 }).lean();
-    return NextResponse.json(slides);
+    return NextResponse.json(slides, {
+      headers: {
+        'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=600',
+      },
+    });
   } catch (error) {
     return NextResponse.json(
       { message: "Error fetching hero slides" },

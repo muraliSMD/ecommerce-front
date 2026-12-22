@@ -33,7 +33,7 @@ const CategoryItem = ({ category, allCategories, level = 0, onDelete, onEdit, on
         
         <div className="w-10 h-10 rounded-lg bg-gray-50 border border-gray-100 flex items-center justify-center text-gray-400 overflow-hidden relative flex-shrink-0">
             {category.image ? (
-                <Image src={category.image} alt={category.name} fill className="object-cover" />
+                <Image src={category.image} alt={category.name} fill sizes="40px" className="object-cover" />
             ) : (
                 <FiFolder size={20} />
             )}
@@ -304,7 +304,7 @@ export default function CategoriesPage() {
                         <div className="relative group w-32 h-32 rounded-2xl bg-gray-50 border-2 border-dashed border-gray-200 flex items-center justify-center overflow-hidden hover:border-primary/50 transition-colors">
                             {formData.image ? (
                                 <>
-                                    <Image src={formData.image} alt="Preview" fill className="object-cover" />
+                                    <Image src={formData.image} alt="Preview" fill sizes="256px" className="object-cover" />
                                     <button 
                                         type="button"
                                         onClick={() => setFormData({...formData, image: ""})}

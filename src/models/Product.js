@@ -83,10 +83,14 @@ productSchema.index({ name: 'text', category: 1 });
 productSchema.index({ price: 1 });
 productSchema.index({ createdAt: -1 });
 productSchema.index({ isFeatured: 1 });
+productSchema.index({ isActive: 1, createdAt: -1 });
+productSchema.index({ isActive: 1, isFeatured: 1, createdAt: -1 });
+productSchema.index({ collections: 1, isActive: 1, createdAt: -1 });
+productSchema.index({ category: 1, isActive: 1, price: 1 });
 
-// Remove existing model to ensure schema updates are applied (important for HMR)
-if (mongoose.models && mongoose.models.Product) {
+// Only clear cached model in development for HMR
+if (process.env.NODE_ENV === "development" && mongoose.models && mongoose.models.Product) {
   delete mongoose.models.Product;
 }
 
-export default mongoose.model("Product", productSchema);
+export default mongoose.models.Product || mongoose.model("Product", productSchema);

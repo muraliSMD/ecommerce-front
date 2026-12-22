@@ -101,6 +101,7 @@ export default function WishlistPage() {
                     src={product.images?.[0] || '/placeholder.png'}
                     alt={product.name}
                     fill
+                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                     className="object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                  <button 

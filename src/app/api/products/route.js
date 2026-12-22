@@ -126,7 +126,11 @@ export async function GET(request) {
     // Use .lean() for performance since we don't need mongoose document checks here
     const products = await query.populate({ path: 'category', select: 'name slug', strictPopulate: false }).lean();
     
-    return NextResponse.json(products);
+    const headers = isAdminFetch
+      ? { 'Cache-Control': 'no-store' }
+      : { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' };
+
+    return NextResponse.json(products, { headers });
   } catch (error) {
     logger.error("Failed to fetch products", { error: error.message, stack: error.stack });
     return NextResponse.json({ message: "Server Error", error: error.message }, { status: 500 });

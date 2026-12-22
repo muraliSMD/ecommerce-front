@@ -1,8 +1,22 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-     reactStrictMode: false, 
+     reactStrictMode: false,
+     compress: true,
+     poweredByHeader: false,
+     experimental: {
+        optimizePackageImports: [
+            'lucide-react',
+            'react-icons',
+            'framer-motion',
+            'date-fns',
+            'recharts',
+        ],
+     },
     images: {
-        formats: ['image/avif', 'image/webp'],
+        loader: 'custom',
+        loaderFile: './src/lib/imageLoader.js',
+        deviceSizes: [640, 750, 828, 1080, 1200, 1920],
+        imageSizes: [32, 48, 64, 96, 128, 256, 384],
         remotePatterns: [
             {
                 protocol: 'https',

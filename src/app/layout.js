@@ -16,16 +16,13 @@ const openSans = Open_Sans({
   variable: "--font-open-sans",
 });
 
-import dbConnect from "@/lib/db";
-import Settings from "@/models/Settings";
+import { getCachedSettings } from "@/lib/settings";
 import ScriptManager from "@/components/ScriptManager";
 import { OrganizationJsonLd, WebSiteJsonLd } from "@/components/JsonLd";
 import PwaManager from "@/components/PwaManager";
 
 export async function generateMetadata() {
-  await dbConnect();
-  const settingsDoc = await Settings.findOne().lean();
-  const settings = settingsDoc ? JSON.parse(JSON.stringify(settingsDoc)) : {};
+  const settings = await getCachedSettings();
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://grabszy.com";
   
   return {
@@ -70,15 +67,7 @@ export function generateViewport() {
 }
 
 export default async function RootLayout({ children }) {  
-    let settings = {};
-    try {
-        await dbConnect();
-        const settingsDoc = await Settings.findOne().lean();
-        settings = settingsDoc ? JSON.parse(JSON.stringify(settingsDoc)) : {};
-    } catch (error) {
-        console.error("Database connection error in RootLayout:", error.message);
-        // Fallback settings are already empty object
-    }
+    const settings = await getCachedSettings();
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://grabszy.com";
 
     return (
@@ -93,7 +82,7 @@ export default async function RootLayout({ children }) {
         <ScriptManager scripts={settings.scripts} />
         <ThemeProvider>
           <QueryProvider>
-            <SettingsInitializer />
+            <SettingsInitializer initialSettings={settings} />
             <PwaManager />
             <GlobalOverlays />
             <OrganizationJsonLd 

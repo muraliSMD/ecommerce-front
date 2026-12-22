@@ -313,7 +313,7 @@ export default function AdminGallery() {
                     <div className="w-32 h-32 bg-surface rounded-xl flex items-center justify-center border border-gray-100 overflow-hidden relative">
                         {formData.imageUrl ? (
                         <div className="relative w-full h-full">
-                            <Image src={formData.imageUrl} alt="Preview" fill className="object-cover" />
+                            <Image src={formData.imageUrl} alt="Preview" fill sizes="128px" className="object-cover" />
                         </div>
                         ) : (
                         <FiImage className="text-gray-300" size={32} />
@@ -425,6 +425,7 @@ export default function AdminGallery() {
                           src={item.imageUrl} 
                           alt={item.caption || "Gallery item"} 
                           fill 
+                          sizes="(max-width: 768px) 33vw, 200px"
                           className="object-cover group-hover:scale-110 transition-transform duration-500" 
                         />
                      )}

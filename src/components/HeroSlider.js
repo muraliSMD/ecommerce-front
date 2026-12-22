@@ -8,7 +8,7 @@ import { FiArrowRight } from "react-icons/fi";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 
-export default function HeroSlider() {
+export default function HeroSlider({ initialSlides } = {}) {
   const [index, setIndex] = useState(0);
 
   const { data: slides, isLoading } = useQuery({
@@ -17,6 +17,8 @@ export default function HeroSlider() {
       const { data } = await api.get("/hero-slides");
       return data;
     },
+    initialData: initialSlides?.length > 0 ? initialSlides : undefined,
+    staleTime: 2 * 60 * 1000,
   });
 
   useEffect(() => {

@@ -293,6 +293,7 @@ export default function AdminOrders() {
                             src={item.product?.images?.filter(i => typeof i === 'string' && i.trim() !== '')?.[0] || item.product?.variants?.[0]?.images?.[0] || "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=2070"} 
                             alt={item.product?.name || "Product"}
                             fill
+                            sizes="40px"
                             className="object-cover" 
                           />
                        </div>

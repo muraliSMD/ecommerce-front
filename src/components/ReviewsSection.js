@@ -94,7 +94,7 @@ export default function ReviewsSection({ product, refetch }) {
                             <div className="flex flex-wrap gap-3 mb-6">
                                 {review.images?.map((img, idx) => (
                                     <div key={idx} className="relative w-24 h-24 rounded-2xl overflow-hidden border border-border-main cursor-pointer hover:opacity-90 transition-opacity">
-                                        <Image src={img} alt="review" fill className="object-cover" />
+                                        <Image src={img} alt="review" fill sizes="96px" className="object-cover" />
                                     </div>
                                 ))}
                                 {review.videos?.map((vid, idx) => (

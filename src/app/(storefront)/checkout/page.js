@@ -919,6 +919,7 @@ export default function CheckoutPage() {
                         src={item.variant?.images?.[0] || item.product?.images?.[0] || "/placeholder.png"} 
                         alt={item.product?.name || "Product"} 
                         fill
+                        sizes="64px"
                         className="object-cover" 
                       />
                     </div>

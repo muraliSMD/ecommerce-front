@@ -208,7 +208,7 @@ export default function ChatWidget() {
                                                 className="flex items-center gap-2 p-2 bg-gray-50 rounded-xl hover:bg-white transition-colors group"
                                             >
                                                 <div className="w-10 h-10 rounded-lg overflow-hidden relative border border-gray-100 flex-shrink-0">
-                                                    <Image src={p.images?.[0]} alt={p.name} fill className="object-cover" />
+                                                    <Image src={p.images?.[0]} alt={p.name} fill sizes="40px" className="object-cover" />
                                                 </div>
                                                 <div className="min-w-0">
                                                     <p className="text-[10px] font-bold text-gray-900 truncate">{p.name}</p>
@@ -228,7 +228,7 @@ export default function ChatWidget() {
                                                 className="flex items-center gap-2 p-2 bg-gray-50 rounded-xl hover:bg-white transition-colors group"
                                             >
                                                 <div className="w-10 h-10 rounded-lg overflow-hidden relative border border-gray-100 flex-shrink-0">
-                                                    <Image src={p.image} alt={p.name} fill className="object-cover" />
+                                                    <Image src={p.image} alt={p.name} fill sizes="40px" className="object-cover" />
                                                 </div>
                                                 <p className="text-[10px] font-bold text-gray-900 truncate">{p.name}</p>
                                             </Link>

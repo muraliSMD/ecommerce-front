@@ -237,6 +237,7 @@ export default function AdminProducts() {
                           src={product.images?.filter(i => typeof i === 'string' && i.trim() !== '')?.[0] || product.variants?.[0]?.images?.[0] || "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=2070"} 
                           alt={product.name}
                           fill
+                          sizes="64px"
                           className="object-cover group-hover:scale-110 transition-transform duration-500"
                         />
                       </div>

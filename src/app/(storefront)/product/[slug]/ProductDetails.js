@@ -448,7 +448,7 @@ export default function ProductDetails({ initialProduct }) {
                     {media.type === 'video' ? (
                        <video src={media.url} className="object-cover w-full h-full" />
                     ) : (
-                       <Image src={media.url} alt="" fill className="object-cover" />
+                       <Image src={media.url} alt="" fill sizes="80px" className="object-cover" />
                     )}
                   </div>
                 </button>
@@ -474,7 +474,7 @@ export default function ProductDetails({ initialProduct }) {
                           className="w-full h-full object-cover" 
                         />
                     ) : (
-                        <ZoomImage src={media.url} zoomAmount={250} height={1000} />
+                        <ZoomImage src={media.url} zoomAmount={250} height={1000} priority={i === 0} />
                     )}
                   </div>
                 </div>
@@ -674,7 +674,7 @@ export default function ProductDetails({ initialProduct }) {
                     >
                       {colorImage ? (
                         <>
-                          <Image src={colorImage} alt={color} fill className="object-cover" />
+                          <Image src={colorImage} alt={color} fill sizes="64px" className="object-cover" />
                           <div className={`absolute inset-0 bg-black/20 ${selectedColor === color ? 'bg-black/0' : 'group-hover:bg-black/10'} transition-colors`} />
                         </>
                        ) : (

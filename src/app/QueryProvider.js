@@ -6,7 +6,8 @@ export default function QueryProvider({ children }) {
     const [queryClient] = useState(() => new QueryClient({
         defaultOptions: {
             queries: {
-                staleTime: 60 * 1000, // 1 minute
+                staleTime: 2 * 60 * 1000, // 2 minutes
+                gcTime: 10 * 60 * 1000, // 10 minutes
                 refetchOnWindowFocus: false,
                 retry: 1,
             },

@@ -22,7 +22,8 @@ const categorySchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Ensure slugs are unique (maybe scoped to parent? for now global unique is safer/simpler)
-// categorySchema.index({ slug: 1 }, { unique: true }); // Already defined in field
+// Index ancestors for fast recursive category lookups
+categorySchema.index({ ancestors: 1 });
+categorySchema.index({ level: 1, name: 1 });
 
 export default mongoose.models.Category || mongoose.model("Category", categorySchema);

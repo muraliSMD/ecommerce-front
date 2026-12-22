@@ -521,6 +521,7 @@ export default function ShopPage() {
                                         src={product.images?.[0] || product.variants?.[0]?.images?.[0] || "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=2070"} 
                                         alt={product.name}
                                         fill
+                                        sizes="(max-width: 640px) 100vw, 192px"
                                         className="object-cover transition-transform group-hover:scale-110"
                                     />
                                  </Link>
