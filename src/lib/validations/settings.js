@@ -8,8 +8,8 @@ export const settingsSchema = z.object({
   logo: z.string().optional().nullable(),
   favicon: z.string().optional().nullable(),
   currency: z.string().trim().min(1, "Currency is required"),
-  taxRate: z.number().min(0, "Tax rate cannot be negative"),
-  shippingCharge: z.number().min(0, "Shipping charge cannot be negative"),
+  taxRate: z.coerce.number().min(0, "Tax rate cannot be negative"),
+  shippingCharge: z.coerce.number().min(0, "Shipping charge cannot be negative"),
   signature: z.string().optional().nullable(),
   paymentMethods: z.object({
     cod: z.boolean(),
@@ -20,8 +20,8 @@ export const settingsSchema = z.object({
   }),
   maintenanceMode: z.boolean().default(false),
   seo: z.object({
-    metaTitle: z.string().trim().min(1, "Meta title is required"),
-    metaDescription: z.string().trim().min(1, "Meta description is required"),
+    metaTitle: z.string().trim().optional().nullable().default("GRABSZY - Premium E-commerce"),
+    metaDescription: z.string().trim().optional().nullable().default("Shop the best products at GRABSZY."),
     metaKeywords: z.string().optional().nullable(),
     ogImage: z.string().optional().nullable(),
   }),

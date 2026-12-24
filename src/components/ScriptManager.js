@@ -67,6 +67,7 @@ export default function ScriptManager({ scripts = {} }) {
         <div 
           dangerouslySetInnerHTML={{ __html: customHeadScripts }} 
           hidden={true}
+          suppressHydrationWarning
         />
       )}
 
@@ -75,6 +76,7 @@ export default function ScriptManager({ scripts = {} }) {
         <div 
           dangerouslySetInnerHTML={{ __html: customBodyScripts }} 
           hidden={true}
+          suppressHydrationWarning
         />
       )}
     </>

@@ -23,10 +23,12 @@ import {
 import toast from "react-hot-toast";
 import { SectionLoader } from "@/components/Loader";
 import { useSettingsStore } from "@/store/settingsStore";
+import { compressToWebp } from "@/lib/compressToWebp";
 
 export default function AdminSettings() {
   const queryClient = useQueryClient();
   const fetchSettings = useSettingsStore((state) => state.fetchSettings);
+  const setStoreSettings = useSettingsStore((state) => state.setSettings);
   const [activeTab, setActiveTab] = useState("general");
   
   const [settings, setSettings] = useState({
@@ -151,8 +153,12 @@ export default function AdminSettings() {
       const { data: response } = await api.put("/settings", data);
       return response;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries(["admin-settings"]);
+    onSuccess: (updatedData) => {
+      if (updatedData) {
+        queryClient.setQueryData(["admin-settings"], updatedData);
+        setStoreSettings(updatedData);
+      }
+      queryClient.invalidateQueries({ queryKey: ["admin-settings"] });
       fetchSettings();
       toast.success("Settings updated successfully!");
     },
@@ -199,18 +205,37 @@ export default function AdminSettings() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const formData = new FormData();
-    formData.append("file", file);
-    
-    const toastId = toast.loading("Uploading...");
+    const toastId = toast.loading("Uploading image...");
     try {
+        const optimizedFile =
+          field === "favicon" && file.type === "image/x-icon"
+            ? file
+            : await compressToWebp(file, {
+                maxSizeMB: 0.5,
+                maxWidthOrHeight: field === "favicon" ? 512 : 1200,
+              });
+
+        const formData = new FormData();
+        formData.append("file", optimizedFile);
+
         const { data } = await api.post("/upload", formData, {
             headers: { "Content-Type": "multipart/form-data" },
         });
-        setSettings(prev => ({ ...prev, [field]: data.url }));
-        toast.success("Image uploaded!", { id: toastId });
+
+        const updatedSettings = field.startsWith("seo.")
+          ? { ...settings, seo: { ...settings.seo, [field.split(".")[1]]: data.url } }
+          : { ...settings, [field]: data.url };
+
+        setSettings(updatedSettings);
+        toast.success("Image uploaded! Saving settings...", { id: toastId });
+
+        // Persist immediately so logo/favicon updates take effect right away
+        updateSettingsMutation.mutate(updatedSettings);
     } catch (err) {
-        toast.error("Upload failed", { id: toastId });
+        console.error("Settings image upload failed:", err);
+        toast.error(err.response?.data?.message || "Upload failed", { id: toastId });
+    } finally {
+        e.target.value = "";
     }
   };
 

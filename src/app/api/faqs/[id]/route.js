@@ -12,8 +12,9 @@ export async function PUT(request, { params }) {
       return NextResponse.json({ message: "Access denied" }, { status: 403 });
     }
 
+    const { id } = await params;
     const body = await request.json();
-    const faq = await FAQ.findByIdAndUpdate(params.id, body, { new: true });
+    const faq = await FAQ.findByIdAndUpdate(id, body, { new: true });
     
     if (!faq) return NextResponse.json({ message: "FAQ not found" }, { status: 404 });
     return NextResponse.json(faq);
@@ -31,7 +32,8 @@ export async function DELETE(request, { params }) {
       return NextResponse.json({ message: "Access denied" }, { status: 403 });
     }
 
-    const faq = await FAQ.findByIdAndDelete(params.id);
+    const { id } = await params;
+    const faq = await FAQ.findByIdAndDelete(id);
     if (!faq) return NextResponse.json({ message: "FAQ not found" }, { status: 404 });
     
     return NextResponse.json({ message: "FAQ deleted successfully" });

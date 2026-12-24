@@ -1,5 +1,6 @@
 import dbConnect from '@/lib/db';
 import Product from '@/models/Product';
+import '@/models/Category';
 import { NextResponse } from 'next/server';
 
 export async function GET(request) {
@@ -13,19 +14,24 @@ export async function GET(request) {
         return NextResponse.json({ message: "Category ID required" }, { status: 400 });
     }
 
-    // Find products in the same category, excluding the current one
-    // Limit to 4 related products
+    // Find active products in the same category, excluding the current one
     const relatedProducts = await Product.find({
         category: categoryId,
+        isActive: { $ne: false },
         _id: { $ne: excludeId }
     })
+    .select('-description -reviews')
     .limit(4)
     .populate('category', 'name slug')
     .lean();
 
-    return NextResponse.json(relatedProducts);
+    return NextResponse.json(relatedProducts, {
+      headers: {
+        'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+      },
+    });
   } catch (error) {
     console.error("Error fetching related products:", error);
-    return NextResponse.json({ message: "Server Error", error }, { status: 500 });
+    return NextResponse.json({ message: "Server Error", error: error.message }, { status: 500 });
   }
 }
