@@ -348,7 +348,9 @@ export default function AdminCollections() {
                               <h3 className="font-bold text-gray-900 text-sm">Available Products</h3>
                               <div className="bg-surface rounded-3xl p-2 h-[400px] overflow-y-auto border border-gray-100 space-y-2">
                                   {isProductsLoading ? (
-                                      <div className="p-4 text-center text-gray-500 text-sm">Loading products...</div>
+                                      <div className="p-4 flex items-center justify-center" aria-label="Loading">
+                                        <span className="w-5 h-5 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
+                                      </div>
                                   ) : filteredProducts.length === 0 ? (
                                       <div className="p-4 text-center text-gray-500 text-sm">No products found</div>
                                   ) : (
