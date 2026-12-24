@@ -7,6 +7,8 @@ const nextConfig = {
         optimizePackageImports: ['lucide-react', 'react-icons', 'framer-motion', 'date-fns'],
     },
     images: {
+        loader: 'custom',
+        loaderFile: './src/lib/cloudinaryLoader.js',
         formats: ['image/avif', 'image/webp'],
         minimumCacheTTL: 2592000, // Cache optimized images for 30 days instead of default 60s
         deviceSizes: [640, 750, 828, 1080, 1200, 1440, 1920],

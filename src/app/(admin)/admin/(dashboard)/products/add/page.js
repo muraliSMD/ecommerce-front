@@ -176,9 +176,11 @@ export default function AddProduct() {
     if (file.type.startsWith('image/')) {
       try {
         const options = {
-          maxSizeMB: 1,
-          maxWidthOrHeight: 1920,
-          useWebWorker: true
+          maxSizeMB: 0.6,
+          maxWidthOrHeight: 1600,
+          useWebWorker: true,
+          fileType: "image/webp",
+          initialQuality: 0.82
         };
         const compressedFile = await imageCompression(file, options);
         file = compressedFile;
@@ -373,9 +375,11 @@ export default function AddProduct() {
       if (file.type.startsWith('image/')) {
         try {
           const options = {
-            maxSizeMB: 1, // Max 1MB
-            maxWidthOrHeight: 1920,
-            useWebWorker: true
+            maxSizeMB: 0.6, // Max 600KB WebP
+            maxWidthOrHeight: 1600,
+            useWebWorker: true,
+            fileType: "image/webp",
+            initialQuality: 0.82
           };
           const compressedFile = await imageCompression(file, options);
           file = compressedFile;

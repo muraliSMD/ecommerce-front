@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { compressToWebp } from "@/lib/compressToWebp";
 import {
   FiPlus,
   FiTrash2,
@@ -220,17 +221,21 @@ export default function AdminHeroSlides() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const uploadBody = new FormData();
-    uploadBody.append("file", file);
-
     setUploadingField(field);
-    const toastId = toast.loading("Uploading image...");
+    const toastId = toast.loading("Optimizing & uploading WebP...");
     try {
+      const optimizedFile = await compressToWebp(file, {
+        maxSizeMB: 0.8,
+        maxWidthOrHeight: field === "mobileImage" ? 1080 : 1920,
+      });
+      const uploadBody = new FormData();
+      uploadBody.append("file", optimizedFile);
+
       const { data } = await api.post("/upload", uploadBody, {
         headers: { "Content-Type": "multipart/form-data" },
       });
       setFormData((prev) => ({ ...prev, [field]: data.url }));
-      toast.success("Image uploaded!", { id: toastId });
+      toast.success("Image uploaded as WebP!", { id: toastId });
     } catch {
       toast.error("Upload failed", { id: toastId });
     } finally {

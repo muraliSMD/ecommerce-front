@@ -176,9 +176,11 @@ export default function CategoriesPage() {
     if (file.type.startsWith('image/')) {
       try {
         const options = {
-          maxSizeMB: 1, // Max 1MB
-          maxWidthOrHeight: 1920,
-          useWebWorker: true
+          maxSizeMB: 0.5, // Max 500KB WebP
+          maxWidthOrHeight: 1200,
+          useWebWorker: true,
+          fileType: "image/webp",
+          initialQuality: 0.82
         };
         const compressedFile = await imageCompression(file, options);
         file = compressedFile;
