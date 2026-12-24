@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import ProductCard from "@/components/ProductCard";
 // Removed unused Breadcrumbs import
 import Image from "next/image";
+import { BLUR_DATA_URL } from "@/lib/imageOptimizer";
 import { useCartStore } from "@/store/cartStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { motion, AnimatePresence } from "framer-motion";
@@ -519,9 +520,12 @@ export default function ShopPage() {
                             >
                                  <Link href={`/product/${product.slug || product._id}`} className="block w-full sm:w-48 h-48 sm:h-32 flex-shrink-0 bg-surface rounded-2xl overflow-hidden relative">
                                     <Image 
-                                        src={product.images?.[0] || product.variants?.[0]?.images?.[0] || "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=2070"} 
+                                        src={product.images?.[0] || product.variants?.[0]?.images?.[0] || "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=800"} 
                                         alt={product.name}
                                         fill
+                                        sizes="(max-width: 640px) 92vw, 200px"
+                                        placeholder="blur"
+                                        blurDataURL={BLUR_DATA_URL}
                                         className="object-cover transition-transform group-hover:scale-110"
                                     />
                                  </Link>

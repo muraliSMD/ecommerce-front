@@ -17,6 +17,7 @@ import ReviewsSection from "@/components/ReviewsSection";
 import { useWishlistStore } from "@/store/wishlistStore";
 import VariantSlider from "@/components/VariantSlider";
 import { optimizeImageUrl, BLUR_DATA_URL } from "@/lib/imageOptimizer";
+import cloudinaryLoader from "@/lib/cloudinaryLoader";
 
 const resolveColorName = (color) => {
   if (!color) return "";
@@ -30,6 +31,8 @@ const resolveColorName = (color) => {
 export default function ProductDetails({ initialProduct }) {
   const slug = initialProduct?.slug;
   const imageRefs = useRef([]);
+  const galleryScrollRef = useRef(null);
+  const preloadedUrlsRef = useRef(new Set());
   const addToCart = useCartStore((state) => state.addToCart);
   const formatPrice = useSettingsStore((state) => state.formatPrice);
   const { addItem, removeItem, isInWishlist } = useWishlistStore();
@@ -45,6 +48,7 @@ export default function ProductDetails({ initialProduct }) {
       return data;
     },
     initialData: initialProduct,
+    staleTime: 60 * 1000,
   });
 
   const [selectedColor, setSelectedColor] = useState("");
@@ -63,6 +67,63 @@ export default function ProductDetails({ initialProduct }) {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Preload helper: warms browser cache at the exact CDN width Next <Image> will request
+  const preloadImageUrl = useCallback((url) => {
+    if (!url || typeof window === "undefined") return;
+    const targetWidth = window.innerWidth <= 768 ? 640 : 828;
+    const resolved = cloudinaryLoader({ src: url, width: targetWidth, quality: 75 });
+    if (!resolved || preloadedUrlsRef.current.has(resolved)) return;
+    preloadedUrlsRef.current.add(resolved);
+    const img = new window.Image();
+    img.decoding = "async";
+    img.src = resolved;
+  }, []);
+
+  const preloadColorImages = useCallback(
+    (color) => {
+      if (!color || !product?.variants?.length) return;
+      const matching = product.variants.find(
+        (v) => v.color === color && v.images?.length > 0
+      );
+      if (matching?.images?.length) {
+        matching.images
+          .filter((u) => typeof u === "string" && u.trim() !== "")
+          .slice(0, 2)
+          .forEach(preloadImageUrl);
+      }
+    },
+    [product, preloadImageUrl]
+  );
+
+  // Background-preload the primary image of every variant after initial paint
+  // so clicking any color swatch swaps images instantaneously from browser cache
+  useEffect(() => {
+    if (!mounted || !product?.variants?.length) return;
+
+    const firstImagesByColor = [];
+    const seen = new Set();
+    for (const v of product.variants) {
+      const firstImg = v.images?.find((u) => typeof u === "string" && u.trim() !== "");
+      if (firstImg && !seen.has(firstImg)) {
+        seen.add(firstImg);
+        firstImagesByColor.push(firstImg);
+      }
+    }
+
+    if (firstImagesByColor.length <= 1) return;
+
+    const runPreload = () => {
+      firstImagesByColor.forEach(preloadImageUrl);
+    };
+
+    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+      const idleId = window.requestIdleCallback(runPreload, { timeout: 1200 });
+      return () => window.cancelIdleCallback(idleId);
+    }
+    const timer = setTimeout(runPreload, 300);
+    return () => clearTimeout(timer);
+  }, [mounted, product, preloadImageUrl]);
 
   const variants = useMemo(() => product?.variants || [], [product]);
   const isSaree = product.category?.name?.toLowerCase().includes("saree") || 
@@ -364,13 +425,15 @@ export default function ProductDetails({ initialProduct }) {
 
     const queryString = params.toString();
     const newPath = queryString ? `${pathname}?${queryString}` : pathname;
-    
-    // Use replace to avoid polluting history on every click
-    // Only replace if url actually changed
-    if (queryString !== searchParams.toString()) {
-        router.replace(newPath, { scroll: false });
+
+    // Shallow URL sync via History API — avoids full Next.js RSC server round-trips on every variant click
+    if (typeof window !== "undefined") {
+      const currentFull = `${window.location.pathname}${window.location.search}`;
+      if (currentFull !== newPath) {
+        window.history.replaceState(null, "", newPath);
+      }
     }
-  }, [selectedColor, selectedSize, selectedLength, selectedAge, selectedNSize, selectedWithBlouse, selectedBlouseMeter, selectedSilkType, pathname, router, mounted, searchParams]);
+  }, [selectedColor, selectedSize, selectedLength, selectedAge, selectedNSize, selectedWithBlouse, selectedBlouseMeter, selectedSilkType, pathname, mounted, searchParams]);
 
   const handleShare = async () => {
     const url = typeof window !== 'undefined' ? window.location.href : '';
@@ -477,10 +540,13 @@ export default function ProductDetails({ initialProduct }) {
 
             {/* Main Image Gallery: Swipeable Carousel on Mobile, Vertical Stack on Desktop */}
             <div className="flex-1 min-w-0">
-              <div className="flex lg:block gap-3 overflow-x-auto lg:overflow-visible snap-x snap-mandatory scrollbar-hide lg:space-y-6 pb-2 lg:pb-0">
+              <div
+                ref={galleryScrollRef}
+                className="flex lg:block gap-3 overflow-x-auto lg:overflow-visible snap-x snap-mandatory scrollbar-hide lg:space-y-6 pb-2 lg:pb-0"
+              >
                 {gallery.map((media, i) => (
                   <div 
-                    key={i} 
+                    key={`${media.url}-${i}`} 
                     ref={el => imageRefs.current[i] = el}
                     className={`${gallery.length > 1 ? "w-[86vw] sm:w-[75vw]" : "w-full"} lg:w-full flex-shrink-0 snap-center bg-bg-surface rounded-2xl md:rounded-[2.5rem] p-1.5 sm:p-2 md:p-3 shadow-xl shadow-black/5 border border-border-main relative overflow-hidden group`}
                   >
@@ -492,6 +558,7 @@ export default function ProductDetails({ initialProduct }) {
                             muted 
                             loop 
                             playsInline
+                            preload="metadata"
                             className="w-full h-full object-cover" 
                           />
                       ) : (
@@ -703,7 +770,12 @@ export default function ProductDetails({ initialProduct }) {
                     <button
                       key={color}
                       title={color}
-                      onClick={() => setSelectedColor(color)}
+                      onMouseEnter={() => preloadColorImages(color)}
+                      onTouchStart={() => preloadColorImages(color)}
+                      onClick={() => {
+                        setSelectedColor(color);
+                        galleryScrollRef.current?.scrollTo({ left: 0, behavior: "smooth" });
+                      }}
                       className={`transition-all flex-shrink-0 font-medium text-sm md:text-base relative flex items-center justify-center overflow-hidden snap-start m-[2px] ${
                         colorImage ? 'w-14 h-18 md:w-16 md:h-20 rounded-xl' : 'px-4 py-2 md:px-6 md:py-2.5 rounded-full'
                       } ${

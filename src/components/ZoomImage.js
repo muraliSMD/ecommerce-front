@@ -1,20 +1,22 @@
 "use client";
 import { useState } from "react";
 import Image from "next/image";
-import { optimizeImageUrl, BLUR_DATA_URL } from "@/lib/imageOptimizer";
+import { BLUR_DATA_URL } from "@/lib/imageOptimizer";
+import cloudinaryLoader from "@/lib/cloudinaryLoader";
 
 export default function ZoomImage({ src, zoomAmount = 200, priority = false }) {
   const [backgroundPos, setBackgroundPos] = useState("center");
   const [isZoomed, setIsZoomed] = useState(false);
+  const [loadedSrc, setLoadedSrc] = useState(null);
 
-  if (!src) return null; // Prevent empty string warnings
+  if (!src) return null;
 
-  const displaySrc = optimizeImageUrl(src, { width: 1000 });
-  const zoomedSrc = optimizeImageUrl(src, { width: 1800 });
+  const isLoaded = loadedSrc === src;
+  const zoomedSrc = cloudinaryLoader({ src, width: 1400, quality: 80 });
 
   return (
     <div
-      className="relative w-full h-full cursor-zoom-in"
+      className="relative w-full h-full cursor-zoom-in bg-bg-section/40"
       style={{
         cursor: isZoomed ? "zoom-out" : "zoom-in",
       }}
@@ -31,23 +33,39 @@ export default function ZoomImage({ src, zoomAmount = 200, priority = false }) {
         setBackgroundPos("center");
       }}
     >
-      {/* Main image */}
+      {/* Compact loader + soft shimmer while image is loading */}
+      {!isLoaded && (
+        <div
+          className="absolute inset-0 bg-bg-section/50 flex items-center justify-center pointer-events-none z-[2]"
+          aria-label="Loading product image"
+        >
+          <span className="w-7 h-7 rounded-full border-2 border-primary/20 border-t-primary dark:border-[#d4af64]/25 dark:border-t-[#d4af64] animate-spin" />
+        </div>
+      )}
+
+      {/* Main image — loaded directly from Cloudinary CDN at responsive width */}
       <Image
-        src={displaySrc}
+        src={src}
         alt="Product Zoom"
         fill
+        quality={75}
         priority={priority}
         fetchPriority={priority ? "high" : "auto"}
+        loading={priority ? "eager" : "lazy"}
         placeholder="blur"
         blurDataURL={BLUR_DATA_URL}
-        className="object-contain transition-transform duration-300"
-        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 55vw, 720px"
+        onLoad={() => setLoadedSrc(src)}
+        onError={() => setLoadedSrc(src)}
+        className={`object-contain transition-opacity duration-200 ${
+          isLoaded ? "opacity-100" : "opacity-0"
+        }`}
+        sizes="(max-width: 768px) 92vw, (max-width: 1200px) 50vw, 640px"
       />
 
-      {/* Zoom overlay */}
-      {isZoomed && (
+      {/* Zoom overlay (desktop hover only) */}
+      {isZoomed && isLoaded && (
         <div
-          className="absolute inset-0 z-10 bg-white"
+          className="hidden md:block absolute inset-0 z-10 bg-white"
           style={{
             backgroundImage: `url(${zoomedSrc})`,
             backgroundRepeat: "no-repeat",
