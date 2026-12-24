@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { compressToWebp } from "@/lib/compressToWebp";
 import { 
   FiPlus, 
   FiTrash2, 
@@ -174,17 +175,18 @@ export default function AdminGallery() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const uploadFormData = new FormData();
-    uploadFormData.append("file", file);
-    
     setIsUploading(true);
-    const toastId = toast.loading("Uploading image...");
+    const toastId = toast.loading("Optimizing & uploading WebP...");
     try {
+        const optimizedFile = await compressToWebp(file);
+        const uploadFormData = new FormData();
+        uploadFormData.append("file", optimizedFile);
+
         const { data } = await api.post("/upload", uploadFormData, {
             headers: { "Content-Type": "multipart/form-data" },
         });
         setFormData(prev => ({ ...prev, imageUrl: data.url }));
-        toast.success("Image uploaded!", { id: toastId });
+        toast.success("Image uploaded as WebP!", { id: toastId });
     } catch (err) {
         toast.error("Upload failed", { id: toastId });
     } finally {
