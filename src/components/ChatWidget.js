@@ -233,7 +233,7 @@ export default function ChatWidget() {
   };
 
   return (
-    <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[90] flex flex-col items-end gap-3 sm:gap-4">
+    <div className="fixed right-3 sm:right-6 bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 z-[90] flex flex-col items-end gap-3 sm:gap-4">
       {/* Backdrop (Close menu on click outside) */}
       <AnimatePresence>
         {isMenuOpen && !isOpen && (

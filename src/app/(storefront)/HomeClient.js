@@ -233,14 +233,14 @@ export default function HomeClient({
       <HeroSlider initialSlides={initialSlides} />
 
       {/* 2. Luxury Trust & Value Bar */}
-      <section className="container mx-auto px-4 md:px-8 pt-4 pb-6 md:py-8">
+      <section className="container mx-auto px-3 sm:px-4 md:px-8 pt-3 pb-6 md:py-8">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 md:gap-5">
           {TRUST_PILLARS.map((item, idx) => (
             <div
               key={idx}
-              className="flex flex-col sm:flex-row items-start sm:items-center gap-2.5 sm:gap-3.5 p-3.5 sm:p-5 rounded-2xl bg-bg-surface border border-border-main/90 shadow-2xs"
+              className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3.5 p-3.5 sm:p-5 rounded-2xl bg-bg-surface border border-border-main/90 shadow-2xs"
             >
-              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
+              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-primary/10 dark:bg-[#d4af64]/15 text-primary dark:text-[#d4af64] flex items-center justify-center flex-shrink-0">
                 <item.icon size={18} />
               </div>
               <div className="min-w-0">

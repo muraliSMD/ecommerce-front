@@ -139,7 +139,7 @@ export default function Header() {
     <>
     <header 
       onMouseLeave={() => setActiveCategory(null)}
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 bg-bg-surface/92 backdrop-blur-xl border-b border-border-main/90 ${
+      className={`fixed top-0 left-0 right-0 z-50 pt-[env(safe-area-inset-top)] transition-all duration-300 bg-bg-surface/95 backdrop-blur-md [-webkit-backdrop-filter:blur(12px)] border-b border-border-main/90 ${
         isScrolled ? "shadow-md shadow-black/5" : "shadow-xs"
       }`}
     >
@@ -163,12 +163,12 @@ export default function Header() {
           {/* Logo */}
           <Link href="/" className="relative z-50 flex-shrink-0">
             {settings?.logo ? (
-                <div className="relative h-11 w-32 sm:h-16 sm:w-52 lg:h-20 lg:w-64">
+                <div className="relative h-10 w-28 sm:h-16 sm:w-52 lg:h-20 lg:w-64">
                     <Image 
                         src={settings.logo} 
                         alt={settings.siteName || "Logo"} 
                         fill 
-                        sizes="(max-width: 640px) 136px, (max-width: 1024px) 208px, 256px"
+                        sizes="(max-width: 640px) 120px, (max-width: 1024px) 208px, 256px"
                         priority
                         className="object-contain object-left" 
                     />

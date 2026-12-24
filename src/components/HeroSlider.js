@@ -26,7 +26,9 @@ const AUTOPLAY_MS = 5500;
 export default function HeroSlider({ initialSlides } = {}) {
   const [index, setIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const isDraggingRef = useRef(false);
+  const touchStartXRef = useRef(null);
+  const touchStartYRef = useRef(null);
+  const didSwipeRef = useRef(false);
 
   const { data: slides, isLoading } = useQuery({
     queryKey: ["hero-slides"],
@@ -74,10 +76,35 @@ export default function HeroSlider({ initialSlides } = {}) {
     }
   };
 
+  // Native touch swipe (avoids Framer Motion drag GPU layer artifacts in iOS Safari)
+  const handleTouchStart = (e) => {
+    if (slideCount <= 1) return;
+    touchStartXRef.current = e.touches[0].clientX;
+    touchStartYRef.current = e.touches[0].clientY;
+    didSwipeRef.current = false;
+  };
+
+  const handleTouchEnd = (e) => {
+    if (slideCount <= 1 || touchStartXRef.current === null) return;
+    const endX = e.changedTouches[0].clientX;
+    const endY = e.changedTouches[0].clientY;
+    const deltaX = endX - touchStartXRef.current;
+    const deltaY = endY - touchStartYRef.current;
+
+    if (Math.abs(deltaX) > 45 && Math.abs(deltaX) > Math.abs(deltaY) * 1.2) {
+      didSwipeRef.current = true;
+      if (deltaX < 0) goToNext();
+      else goToPrev();
+    }
+
+    touchStartXRef.current = null;
+    touchStartYRef.current = null;
+  };
+
   if (isLoading) {
     return (
-      <div className="container mx-auto px-4 md:px-8 pt-2 md:pt-4 pb-2">
-        <div className="w-full h-[260px] sm:h-[380px] lg:h-[480px] rounded-[1.5rem] md:rounded-[2rem] bg-bg-section/60 animate-pulse" />
+      <div className="container mx-auto px-3 sm:px-4 md:px-8 pt-2 md:pt-4 pb-2">
+        <div className="w-full h-[240px] sm:h-[380px] lg:h-[480px] rounded-[1.25rem] md:rounded-[2rem] bg-bg-section/60 animate-pulse" />
       </div>
     );
   }
@@ -101,28 +128,18 @@ export default function HeroSlider({ initialSlides } = {}) {
     : desktopImage;
 
   const renderSlideVisual = (imgSrc, extraVisibilityClass = "") => {
-    if (isNatural) {
+    if (fitMode === "contain") {
       return (
-        <div className={`relative w-full ${extraVisibilityClass}`}>
+        <div className={`relative w-full h-full overflow-hidden bg-bg-section/40 ${extraVisibilityClass}`}>
           <Image
-            src={imgSrc}
-            alt={currentSlide.title || "Banner"}
-            width={1440}
-            height={560}
-            sizes="(max-width: 1024px) 100vw, 1440px"
-            placeholder="blur"
-            blurDataURL={BLUR_DATA_URL}
-            className={`w-full h-auto min-h-[250px] sm:min-h-[340px] max-h-[340px] sm:max-h-[440px] lg:max-h-[520px] block object-cover ${positionClass} select-none pointer-events-none`}
-            priority={safeIndex === 0}
-            fetchPriority={safeIndex === 0 ? "high" : "auto"}
+            src={optimizeImageUrl(currentSlide.image, { width: 120, quality: "auto:low" })}
+            alt=""
+            aria-hidden="true"
+            fill
+            sizes="100vw"
+            className="object-cover scale-110 blur-xl opacity-40 select-none pointer-events-none"
           />
-        </div>
-      );
-    }
-
-    if (fitMode === "cover") {
-      return (
-        <div className={`relative w-full h-full ${extraVisibilityClass}`}>
+          <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/15 pointer-events-none" />
           <Image
             src={imgSrc}
             alt={currentSlide.title || "Banner"}
@@ -130,7 +147,7 @@ export default function HeroSlider({ initialSlides } = {}) {
             sizes="(max-width: 1024px) 100vw, 1440px"
             placeholder="blur"
             blurDataURL={BLUR_DATA_URL}
-            className={`object-cover ${positionClass} select-none pointer-events-none`}
+            className={`object-contain ${positionClass} select-none pointer-events-none`}
             priority={safeIndex === 0}
             fetchPriority={safeIndex === 0 ? "high" : "auto"}
           />
@@ -138,18 +155,9 @@ export default function HeroSlider({ initialSlides } = {}) {
       );
     }
 
-    // "contain": ambient blurred backdrop + uncropped foreground image
+    // Use consistent fill container for both "natural" and "cover" so iOS Safari never miscomputes aspect height
     return (
-      <div className={`relative w-full h-full overflow-hidden bg-bg-section/30 dark:bg-bg-section/20 ${extraVisibilityClass}`}>
-        <Image
-          src={optimizeImageUrl(currentSlide.image, { width: 120, quality: "auto:low" })}
-          alt=""
-          aria-hidden="true"
-          fill
-          sizes="100vw"
-          className="object-cover scale-110 blur-2xl opacity-45 dark:opacity-35 select-none pointer-events-none"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/5 via-transparent to-black/10 pointer-events-none" />
+      <div className={`relative w-full h-full ${extraVisibilityClass}`}>
         <Image
           src={imgSrc}
           alt={currentSlide.title || "Banner"}
@@ -157,7 +165,7 @@ export default function HeroSlider({ initialSlides } = {}) {
           sizes="(max-width: 1024px) 100vw, 1440px"
           placeholder="blur"
           blurDataURL={BLUR_DATA_URL}
-          className={`object-contain ${positionClass} select-none pointer-events-none drop-shadow-sm`}
+          className={`object-cover ${positionClass} select-none pointer-events-none`}
           priority={safeIndex === 0}
           fetchPriority={safeIndex === 0 ? "high" : "auto"}
         />
@@ -175,43 +183,26 @@ export default function HeroSlider({ initialSlides } = {}) {
       onMouseLeave={() => setIsPaused(false)}
       onFocus={() => setIsPaused(true)}
       onBlur={() => setIsPaused(false)}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
       className="w-full bg-bg-main pt-2 md:pt-4 pb-2 outline-none"
     >
-      <div className="container mx-auto px-4 md:px-8 relative">
+      <div className="container mx-auto px-3 sm:px-4 md:px-8 relative">
         <div
-          className={`relative w-full ${
+          className={`relative w-full isolate [transform:translateZ(0)] ${
             isNatural
-              ? ""
-              : "h-[280px] sm:h-[400px] lg:h-[500px]"
+              ? "h-[240px] sm:h-[360px] md:h-[440px] lg:h-[500px]"
+              : "h-[260px] sm:h-[400px] lg:h-[500px]"
           } rounded-[1.25rem] md:rounded-[2rem] overflow-hidden group border border-border-main/80 shadow-lg shadow-black/10 bg-bg-surface`}
         >
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={currentSlide._id || safeIndex}
-              className={`${
-                isNatural ? "relative w-full" : "absolute inset-0 w-full h-full"
-              } cursor-grab active:cursor-grabbing`}
-              initial={{ opacity: 0.25 }}
+              className="absolute inset-0 w-full h-full"
+              initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0.25 }}
-              transition={{ duration: 0.45, ease: "easeInOut" }}
-              drag={slideCount > 1 ? "x" : false}
-              dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={0.18}
-              onDragStart={() => {
-                isDraggingRef.current = true;
-              }}
-              onDragEnd={(_e, { offset, velocity }) => {
-                const swipe = Math.abs(offset.x) * velocity.x;
-                if (swipe < -6000 || offset.x < -60) {
-                  goToNext();
-                } else if (swipe > 6000 || offset.x > 60) {
-                  goToPrev();
-                }
-                setTimeout(() => {
-                  isDraggingRef.current = false;
-                }, 120);
-              }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.35, ease: "easeOut" }}
             >
               <div className="block w-full h-full relative">
                 {mobileImage !== desktopImage ? (
@@ -223,16 +214,13 @@ export default function HeroSlider({ initialSlides } = {}) {
                   renderSlideVisual(desktopImage)
                 )}
 
-                {/* Editorial Centered / Aligned Content Overlay */}
+                {/* Editorial Content Overlay — solid alpha pills (no backdrop-filter inside animated layer for Safari stability) */}
                 {showOverlay ? (
                   <div
-                    className={`absolute inset-0 bg-gradient-to-b from-black/30 via-black/35 to-black/55 flex flex-col px-12 py-5 sm:px-14 sm:py-10 md:p-14 ${alignClass}`}
+                    className={`absolute inset-0 bg-gradient-to-b from-black/25 via-black/35 to-black/60 flex flex-col px-10 py-4 sm:px-14 sm:py-10 md:p-14 ${alignClass}`}
                   >
-                    <motion.div
-                      initial={{ opacity: 0, y: 16 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.5, delay: 0.1 }}
-                      className={`max-w-xl flex flex-col gap-2 sm:gap-3.5 ${
+                    <div
+                      className={`max-w-xl flex flex-col gap-1.5 sm:gap-3.5 ${
                         currentSlide.textAlign === "left"
                           ? "items-start"
                           : currentSlide.textAlign === "right"
@@ -240,12 +228,12 @@ export default function HeroSlider({ initialSlides } = {}) {
                           : "items-center"
                       }`}
                     >
-                      <span className="inline-flex items-center gap-1.5 px-3 py-0.5 sm:px-3.5 sm:py-1 rounded-full bg-black/35 backdrop-blur-md border border-[#d4af64]/45 text-[#f3dfb0] text-[9px] sm:text-[11px] font-bold uppercase tracking-[0.18em] sm:tracking-[0.22em]">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 sm:px-3.5 sm:py-1 rounded-full bg-black/55 border border-[#d4af64]/50 text-[#f3dfb0] text-[9px] sm:text-[11px] font-bold uppercase tracking-[0.18em] sm:tracking-[0.22em]">
                         ✦ {currentSlide.badgeText?.trim() || "New Season Edit"}
                       </span>
 
                       {currentSlide.title && (
-                        <h2 className="text-xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-semibold text-[#faf6ee] drop-shadow-md leading-[1.1]">
+                        <h2 className="text-xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-semibold text-[#faf6ee] drop-shadow-md leading-[1.12]">
                           {currentSlide.title}
                         </h2>
                       )}
@@ -260,7 +248,7 @@ export default function HeroSlider({ initialSlides } = {}) {
                         <Link
                           href={targetHref}
                           onClick={(e) => {
-                            if (isDraggingRef.current) e.preventDefault();
+                            if (didSwipeRef.current) e.preventDefault();
                           }}
                           className="inline-flex items-center gap-2 bg-[#d4af64] hover:bg-[#e5c377] text-[#0d1f18] px-5 py-2 sm:px-8 sm:py-3.5 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-[0.14em] sm:tracking-[0.16em] shadow-xl shadow-black/25 hover:scale-105 active:scale-95 transition-all"
                         >
@@ -268,13 +256,13 @@ export default function HeroSlider({ initialSlides } = {}) {
                           <FiArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                         </Link>
                       </div>
-                    </motion.div>
+                    </div>
                   </div>
                 ) : (
                   <Link
                     href={targetHref}
                     onClick={(e) => {
-                      if (isDraggingRef.current) e.preventDefault();
+                      if (didSwipeRef.current) e.preventDefault();
                     }}
                     className="absolute inset-0 z-[5]"
                     aria-label={currentSlide.title || "View promotion"}
@@ -287,7 +275,7 @@ export default function HeroSlider({ initialSlides } = {}) {
           {/* Navigation Arrows */}
           {slideCount > 1 && (
             <>
-              <div className="absolute inset-y-0 left-2 sm:left-4 flex items-center opacity-85 md:opacity-0 md:group-hover:opacity-100 transition-opacity z-20 pointer-events-none">
+              <div className="absolute inset-y-0 left-2 sm:left-4 flex items-center opacity-90 md:opacity-0 md:group-hover:opacity-100 transition-opacity z-20 pointer-events-none">
                 <button
                   type="button"
                   onClick={(e) => {
@@ -295,13 +283,13 @@ export default function HeroSlider({ initialSlides } = {}) {
                     e.stopPropagation();
                     goToPrev();
                   }}
-                  className="pointer-events-auto w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 bg-bg-surface/85 hover:bg-bg-surface text-text-main rounded-full flex items-center justify-center shadow-lg backdrop-blur-md border border-border-main/60 transition-all active:scale-95"
+                  className="pointer-events-auto w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 bg-bg-surface/90 hover:bg-bg-surface text-text-main rounded-full flex items-center justify-center shadow-lg border border-border-main/60 transition-all active:scale-95"
                   aria-label="Previous Slide"
                 >
                   <FiChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
               </div>
-              <div className="absolute inset-y-0 right-2 sm:right-4 flex items-center opacity-85 md:opacity-0 md:group-hover:opacity-100 transition-opacity z-20 pointer-events-none">
+              <div className="absolute inset-y-0 right-2 sm:right-4 flex items-center opacity-90 md:opacity-0 md:group-hover:opacity-100 transition-opacity z-20 pointer-events-none">
                 <button
                   type="button"
                   onClick={(e) => {
@@ -309,7 +297,7 @@ export default function HeroSlider({ initialSlides } = {}) {
                     e.stopPropagation();
                     goToNext();
                   }}
-                  className="pointer-events-auto w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 bg-bg-surface/85 hover:bg-bg-surface text-text-main rounded-full flex items-center justify-center shadow-lg backdrop-blur-md border border-border-main/60 transition-all active:scale-95"
+                  className="pointer-events-auto w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 bg-bg-surface/90 hover:bg-bg-surface text-text-main rounded-full flex items-center justify-center shadow-lg border border-border-main/60 transition-all active:scale-95"
                   aria-label="Next Slide"
                 >
                   <FiChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -320,7 +308,7 @@ export default function HeroSlider({ initialSlides } = {}) {
 
           {/* Subtle slide counter pill on desktop */}
           {slideCount > 1 && (
-            <div className="hidden sm:flex absolute bottom-3 right-4 z-20 px-2.5 py-1 rounded-full bg-black/45 text-white text-[11px] font-semibold backdrop-blur-md">
+            <div className="hidden sm:flex absolute bottom-3 right-4 z-20 px-2.5 py-1 rounded-full bg-black/55 text-white text-[11px] font-semibold">
               {safeIndex + 1} / {slideCount}
             </div>
           )}
@@ -328,7 +316,7 @@ export default function HeroSlider({ initialSlides } = {}) {
 
         {/* Pagination Dots */}
         {slideCount > 1 && (
-          <div className="flex justify-center items-center gap-2 mt-3.5" role="tablist" aria-label="Slide navigation">
+          <div className="flex justify-center items-center gap-2 mt-3" role="tablist" aria-label="Slide navigation">
             {slides.map((slide, i) => (
               <button
                 key={slide._id || i}
@@ -338,8 +326,8 @@ export default function HeroSlider({ initialSlides } = {}) {
                 onClick={() => setIndex(i)}
                 className={`h-2 rounded-full transition-all duration-300 ${
                   i === safeIndex
-                    ? "w-8 bg-primary shadow-sm shadow-primary/30"
-                    : "w-2 bg-text-muted/25 hover:bg-text-muted/50"
+                    ? "w-7 bg-primary dark:bg-[#d4af64] shadow-sm"
+                    : "w-2 bg-text-muted/30 hover:bg-text-muted/50"
                 }`}
                 aria-label={`Go to slide ${i + 1}`}
               />

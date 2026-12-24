@@ -64,7 +64,13 @@ export async function generateMetadata() {
 
 export function generateViewport() {
   return {
-    themeColor: '#000000',
+    width: 'device-width',
+    initialScale: 1,
+    viewportFit: 'cover',
+    themeColor: [
+      { media: '(prefers-color-scheme: light)', color: '#faf8f5' },
+      { media: '(prefers-color-scheme: dark)', color: '#0c100e' },
+    ],
   };
 }
 
