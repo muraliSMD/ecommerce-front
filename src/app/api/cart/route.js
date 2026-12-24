@@ -1,5 +1,6 @@
 import dbConnect from '@/lib/db';
 import Cart from '@/models/Cart';
+import Product from '@/models/Product';
 import { getUserFromRequest } from '@/lib/auth';
 import { NextResponse } from 'next/server';
 
@@ -39,7 +40,6 @@ export async function POST(request) {
     );
 
     // Fetch the actual product document from DB to verify stock limits
-    const Product = require('@/models/Product').default || require('@/models/Product');
     const actualProduct = await Product.findById(product._id);
     if (!actualProduct) {
         return NextResponse.json({ message: "Product not found" }, { status: 404 });

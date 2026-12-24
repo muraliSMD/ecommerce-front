@@ -2,6 +2,9 @@ import dbConnect from '@/lib/db';
 import Settings from '@/models/Settings';
 import { getFullUserFromRequest, isAdmin } from '@/lib/auth';
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
@@ -15,7 +18,7 @@ export async function GET() {
 
     return NextResponse.json(settings, {
       headers: {
-        'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+        'Cache-Control': 'no-store',
       },
     });
   } catch (error) {
@@ -53,6 +56,12 @@ export async function PUT(request) {
         settings = await Settings.create(body);
     } else {
         settings = await Settings.findByIdAndUpdate(settings._id, body, { new: true, runValidators: true });
+    }
+
+    try {
+      revalidatePath('/', 'layout');
+    } catch {
+      // Ignore revalidation errors outside Next request lifecycle
     }
 
     return NextResponse.json(settings);

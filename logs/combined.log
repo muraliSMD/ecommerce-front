@@ -238,3 +238,8 @@ SyntaxError: Unexpected end of JSON input
   "userId": "6999529325432b9ec24ca902",
   "role": "admin"
 } 
+2026-12-24 18:22:14 [[32minfo[39m]: User logged in successfully {
+  "email": "admin@grabszy.com",
+  "userId": "6999529325432b9ec24ca902",
+  "role": "admin"
+} 
