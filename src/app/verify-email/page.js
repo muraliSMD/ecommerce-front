@@ -131,7 +131,13 @@ export default function VerifyEmailPage() {
     return (
         <div className="min-h-screen bg-surface flex items-center justify-center">
             <div className="bg-white p-8 rounded-2xl shadow-xl max-w-md w-full mx-4">
-                <Suspense fallback={<div className="text-center p-4">Loading...</div>}>
+                <Suspense
+                  fallback={
+                    <div className="flex items-center justify-center p-6" aria-label="Loading">
+                      <span className="w-6 h-6 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
+                    </div>
+                  }
+                >
                     <VerifyEmailContent />
                 </Suspense>
             </div>

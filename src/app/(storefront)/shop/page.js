@@ -608,9 +608,8 @@ export default function ShopPage() {
                             className="bg-bg-surface border border-border-main text-text-main px-8 py-3 rounded-xl font-bold hover:bg-bg-section/50 hover:border-text-muted/30 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
                         >
                             {isFetchingNextPage ? (
-                                <span className="flex items-center gap-2">
-                                    <div className="w-4 h-4 border-2 border-text-main border-t-transparent rounded-full animate-spin"></div>
-                                    Loading...
+                                <span className="flex items-center justify-center px-6" aria-label="Loading">
+                                    <span className="w-4 h-4 border-2 border-text-main border-t-transparent rounded-full animate-spin" />
                                 </span>
                             ) : (
                                 "Load More Products"

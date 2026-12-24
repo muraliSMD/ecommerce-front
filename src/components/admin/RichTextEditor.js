@@ -10,7 +10,14 @@ const ReactQuill = dynamic(
     const { default: RQ } = await import("react-quill-new");
     return RQ;
   },
-  { ssr: false, loading: () => <p>Loading editor...</p> }
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-[180px] flex items-center justify-center bg-white rounded-2xl border border-gray-100" aria-label="Loading">
+        <span className="w-6 h-6 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
+      </div>
+    ),
+  }
 );
 
 export default function RichTextEditor({ value, onChange, placeholder }) {

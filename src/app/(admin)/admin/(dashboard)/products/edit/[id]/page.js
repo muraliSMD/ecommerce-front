@@ -523,7 +523,9 @@ export default function EditProduct({ params }) {
                         onChange={(val) => setProduct({...product, category: val})}
                     />
                   ) : (
-                    <p>Loading categories...</p>
+                    <div className="py-3 flex items-center justify-center" aria-label="Loading">
+                      <span className="w-5 h-5 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
+                    </div>
                   )}
                 </div>
                 <div className="space-y-2">

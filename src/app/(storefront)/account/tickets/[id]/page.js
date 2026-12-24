@@ -50,7 +50,11 @@ export default function TicketDetailPage() {
     scrollToBottom();
   }, [ticket?.messages]);
 
-   if (isLoading) return <div className="p-8 text-center text-text-muted">Loading conversation...</div>;
+   if (isLoading) return (
+     <div className="p-10 flex items-center justify-center" aria-label="Loading">
+       <span className="w-7 h-7 rounded-full border-2 border-primary/20 border-t-primary dark:border-[#d4af64]/25 dark:border-t-[#d4af64] animate-spin" />
+     </div>
+   );
   if (!ticket) return <div className="p-8 text-center text-text-muted font-bold">Ticket not found</div>;
 
    return (
