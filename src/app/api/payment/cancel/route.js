@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/db";
 import Order from "@/models/Order";
+import { getUserFromRequest } from "@/lib/auth";
 import logger from "@/lib/logger";
 
 export async function POST(req) {
@@ -23,6 +24,17 @@ export async function POST(req) {
     const order = await Order.findOne(query);
     if (!order || order.paymentStatus === "Paid") {
       return NextResponse.json({ success: true, skipped: true });
+    }
+
+    // Verify ownership when the order belongs to an authenticated user
+    if (order.user) {
+      const userPayload = await getUserFromRequest(req);
+      if (!userPayload || String(order.user) !== String(userPayload.userId)) {
+        return NextResponse.json(
+          { success: false, message: "Not authorized for this order" },
+          { status: 403 }
+        );
+      }
     }
 
     if (order.orderStatus === "Payment Pending") {

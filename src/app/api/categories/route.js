@@ -9,7 +9,11 @@ export async function GET() {
     // Return all categories as a flat list. Frontend will build the tree.
     // Populate parent for easier debugging if needed, but simple find is enough
     const categories = await Category.find().populate({ path: 'parent', select: 'name', strictPopulate: false }).sort({ level: 1, name: 1 }).lean();
-    return NextResponse.json(categories);
+    return NextResponse.json(categories, {
+      headers: {
+        'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+      },
+    });
   } catch (error) {
     return NextResponse.json({ message: error.message }, { status: 500 });
   }

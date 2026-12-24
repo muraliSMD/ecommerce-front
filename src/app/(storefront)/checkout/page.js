@@ -11,12 +11,11 @@ import Image from "next/image";
 import toast from "react-hot-toast";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useUserStore } from "@/store/userStore";
-import Confetti from "react-confetti";
-import { useWindowSize } from "react-use";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { format } from "date-fns";
 import { getClosestColorName, getColorValue } from "@/lib/colors";
+import { optimizeImageUrl } from "@/lib/imageOptimizer";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -57,7 +56,6 @@ export default function CheckoutPage() {
   // Default to form data if no address selected (guest or new address)
   const billingDetail = selectedAddress || formData; 
   const [paymentMethod, setPaymentMethod] = useState("COD");
-  const [paymentSubMethod, setPaymentSubMethod] = useState("UPI");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [isUpiModalOpen, setIsUpiModalOpen] = useState(false);
@@ -256,7 +254,16 @@ export default function CheckoutPage() {
   };
 
   const loadRazorpay = () => {
+    if (typeof window !== "undefined" && window.Razorpay) {
+      return Promise.resolve(true);
+    }
     return new Promise((resolve) => {
+      const existing = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
+      if (existing) {
+        existing.addEventListener("load", () => resolve(true), { once: true });
+        existing.addEventListener("error", () => resolve(false), { once: true });
+        return;
+      }
       const script = document.createElement("script");
       script.src = "https://checkout.razorpay.com/v1/checkout.js";
       script.onload = () => resolve(true);
@@ -367,7 +374,7 @@ export default function CheckoutPage() {
                 name: billingDetail.name,
                 email: billingDetail.email || userInfo?.email,
                 contact: billingDetail.phone,
-                ...(paymentSubMethod === "UPI" ? { method: 'upi' } : { method: 'card' })
+                ...(upiOnly ? { method: 'upi' } : {})
             },
             theme: {
                 color: "#3399cc",
@@ -386,27 +393,7 @@ export default function CheckoutPage() {
                         }),
                     }).catch(() => {});
                 }
-            },
-            ...(paymentSubMethod === "UPI" ? {
-                config: {
-                    display: {
-                        blocks: {
-                            banks: {
-                                name: "UPI / UPI Apps",
-                                instruments: [
-                                    {
-                                        method: "upi"
-                                    }
-                                ]
-                            }
-                        },
-                        sequence: ["block.banks"],
-                        preferences: {
-                            show_default_blocks: false
-                        }
-                    }
-                }
-            } : {})
+            }
         };
 
         const paymentObject = new window.Razorpay(options);
@@ -638,10 +625,6 @@ export default function CheckoutPage() {
           return null;
       } 
   };
-
-  const { width, height } = useWindowSize();
-
-
 
   if (!isHydrated) return (
     <div className="min-h-[60vh] flex items-center justify-center">
@@ -1024,9 +1007,10 @@ export default function CheckoutPage() {
                   <div key={i} className="flex gap-4">
                     <div className="w-16 h-16 rounded-xl overflow-hidden bg-bg-section/30 dark:bg-bg-section/10 flex-shrink-0 relative">
                       <Image 
-                        src={item.variant?.images?.[0] || item.product?.images?.[0] || "/placeholder.png"} 
+                        src={optimizeImageUrl(item.variant?.images?.[0] || item.product?.images?.[0] || "/placeholder.png", { width: 128 })} 
                         alt={item.product?.name || "Product"} 
                         fill
+                        sizes="64px"
                         className="object-cover" 
                       />
                     </div>

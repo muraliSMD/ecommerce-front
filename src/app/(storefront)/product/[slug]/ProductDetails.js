@@ -16,6 +16,7 @@ import ProductCard from "@/components/ProductCard";
 import ReviewsSection from "@/components/ReviewsSection";
 import { useWishlistStore } from "@/store/wishlistStore";
 import VariantSlider from "@/components/VariantSlider";
+import { optimizeImageUrl, BLUR_DATA_URL } from "@/lib/imageOptimizer";
 
 const resolveColorName = (color) => {
   if (!color) return "";
@@ -457,9 +458,17 @@ export default function ProductDetails({ initialProduct }) {
                 >
                   <div className="relative w-full h-full opacity-60 group-hover:opacity-100 transition-opacity">
                     {media.type === 'video' ? (
-                       <video src={media.url} className="object-cover w-full h-full" />
+                       <video src={media.url} preload="metadata" className="object-cover w-full h-full" />
                     ) : (
-                       <Image src={media.url} alt="" fill className="object-cover" />
+                       <Image
+                         src={optimizeImageUrl(media.url, { width: 160 })}
+                         alt=""
+                         fill
+                         sizes="80px"
+                         placeholder="blur"
+                         blurDataURL={BLUR_DATA_URL}
+                         className="object-cover"
+                       />
                     )}
                   </div>
                 </button>
@@ -486,7 +495,7 @@ export default function ProductDetails({ initialProduct }) {
                             className="w-full h-full object-cover" 
                           />
                       ) : (
-                          <ZoomImage src={media.url} zoomAmount={250} height={1000} />
+                          <ZoomImage src={media.url} zoomAmount={250} priority={i === 0} />
                       )}
                     </div>
                     {gallery.length > 1 && (
@@ -705,7 +714,13 @@ export default function ProductDetails({ initialProduct }) {
                     >
                       {colorImage ? (
                         <>
-                          <Image src={colorImage} alt={color} fill className="object-cover" />
+                          <Image
+                            src={optimizeImageUrl(colorImage, { width: 120 })}
+                            alt={color}
+                            fill
+                            sizes="64px"
+                            className="object-cover"
+                          />
                           <div className={`absolute inset-0 bg-black/20 ${selectedColor === color ? 'bg-black/0' : 'group-hover:bg-black/10'} transition-colors`} />
                         </>
                        ) : (

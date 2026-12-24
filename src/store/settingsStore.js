@@ -47,6 +47,15 @@ export const useSettingsStore = create(
       },
       isLoading: false,
 
+      setSettings: (data) => {
+        if (data && Object.keys(data).length > 0) {
+          set((state) => ({
+            settings: { ...state.settings, ...data },
+            isLoading: false,
+          }));
+        }
+      },
+
       fetchSettings: async () => {
         set({ isLoading: true });
         try {

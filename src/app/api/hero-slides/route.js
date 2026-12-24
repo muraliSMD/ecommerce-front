@@ -15,7 +15,11 @@ export async function GET(request) {
       .sort({ order: 1, createdAt: -1 })
       .lean();
 
-    return NextResponse.json(slides);
+    return NextResponse.json(slides, {
+      headers: includeAll
+        ? { "Cache-Control": "no-store" }
+        : { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
+    });
   } catch (error) {
     return NextResponse.json(
       { message: "Error fetching hero slides" },

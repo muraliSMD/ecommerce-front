@@ -1,5 +1,7 @@
 import dbConnect from '@/lib/db';
 import Order from '@/models/Order';
+import Product from '@/models/Product';
+import Settings from '@/models/Settings';
 import Cart from '@/models/Cart';
 import Coupon from '@/models/Coupon';
 import CouponUsage from '@/models/CouponUsage';
@@ -126,18 +128,34 @@ export async function POST(request) {
        return NextResponse.json({ message: "Cart is empty" }, { status: 400 });
     }
 
-    // --- Server-Side Stock Validation ---
+    // --- Validate Payment Method against Store Settings ---
+    const settingsDoc = await Settings.findOne().lean();
+    const paymentMethod = body.paymentMethod || "COD";
+    const enabledMethods = settingsDoc?.paymentMethods || { cod: true, online: true, upi: true };
+
+    if (
+      (paymentMethod === "COD" && enabledMethods.cod === false) ||
+      ((paymentMethod === "Online" || paymentMethod === "Razorpay") && enabledMethods.online === false) ||
+      (paymentMethod === "UPI" && enabledMethods.upi === false)
+    ) {
+      return NextResponse.json(
+        { message: `${paymentMethod} payment method is currently unavailable` },
+        { status: 400 }
+      );
+    }
+
+    // --- Server-Side Stock Validation & Authoritative Pricing ---
+    const verifiedItems = [];
     for (const item of items) {
-      if (item.isPreBook) continue; // Pre-book orders don't require stock check
-      
       const product = await Product.findById(item.product);
       if (!product) {
         return NextResponse.json({ message: `Product not found` }, { status: 400 });
       }
 
+      let targetVariant = null;
       if (product.hasVariants && item.variant) {
         const validKeys = ['color', 'size', 'length', 'age', 'nSize', 'withBlouse', 'blouseMeter', 'silkType'];
-        const targetVariant = product.variants.find(v => {
+        targetVariant = product.variants.find(v => {
           return validKeys.every(k => {
             if (item.variant[k] !== undefined && item.variant[k] !== null && item.variant[k] !== "") {
               return v[k] === item.variant[k];
@@ -149,21 +167,40 @@ export async function POST(request) {
         if (!targetVariant) {
           return NextResponse.json({ message: `Variant not found for product ${product.name}` }, { status: 400 });
         }
-        
-        if (targetVariant.stock < item.quantity) {
-          return NextResponse.json({ 
-            message: `Insufficient stock for product ${product.name} (${targetVariant.color || ''} ${targetVariant.size || ''}). Available: ${targetVariant.stock}` 
-          }, { status: 400 });
-        }
-      } else {
-        if (product.stock < item.quantity) {
+      }
+
+      const isPreBookItem = Boolean(
+        item.isPreBook && (targetVariant?.isPreBook || product.isPreBook)
+      );
+
+      if (!isPreBookItem) {
+        if (targetVariant) {
+          if (targetVariant.stock < item.quantity) {
+            return NextResponse.json({ 
+              message: `Insufficient stock for product ${product.name} (${targetVariant.color || ''} ${targetVariant.size || ''}). Available: ${targetVariant.stock}` 
+            }, { status: 400 });
+          }
+        } else if (product.stock < item.quantity) {
           return NextResponse.json({ 
             message: `Insufficient stock for product ${product.name}. Available: ${product.stock}` 
           }, { status: 400 });
         }
       }
+
+      // Compute authoritative server-side price (never trust client-submitted price)
+      const authoritativePrice = isPreBookItem
+        ? Number(targetVariant?.preBookPrice || product.preBookPrice || targetVariant?.price || product.price)
+        : Number(targetVariant?.price ?? product.price);
+
+      verifiedItems.push({
+        ...item,
+        price: authoritativePrice,
+        isPreBook: isPreBookItem,
+        preBookDeliveryDate: isPreBookItem ? new Date(Date.now() + 10 * 24 * 60 * 60 * 1000) : null,
+      });
     }
 
+    items = verifiedItems;
     let totalAmount = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
     
     // --- Server-Side Coupon Validation & Discount Calculation ---
@@ -195,7 +232,7 @@ export async function POST(request) {
 
             // 4. Check Min Order Amount
             if (totalAmount < coupon.minOrderAmount) {
-                 return NextResponse.json({ message: `Minimum order of $${coupon.minOrderAmount} required for this coupon` }, { status: 400 });
+                 return NextResponse.json({ message: `Minimum order of ${coupon.minOrderAmount} required for this coupon` }, { status: 400 });
             }
 
             // 5. Calculate Discount
@@ -231,15 +268,15 @@ export async function POST(request) {
         logger.error("Failed to generate sequential orderId", { error: counterError.message });
     }
 
-    // Calculate final total
-    const shippingCharge = body.shippingCharge || 0;
-    const taxAmount = body.taxAmount || 0;
-    const finalAmount = Math.max(0, totalAmount - discountAmount + shippingCharge + taxAmount);
+    // Calculate final total server-side from Store Settings
+    const shippingCharge = Number(settingsDoc?.shippingCharge || 0);
+    const taxRate = Number(settingsDoc?.taxRate || 0);
+    const taxAmount = Number(((totalAmount * taxRate) / 100).toFixed(2));
+    const finalAmount = Math.max(0, Number((totalAmount - discountAmount + shippingCharge + taxAmount).toFixed(2)));
 
     const isPreBook = items.some(i => i.isPreBook);
     const preBookDeliveryDate = isPreBook ? new Date(Date.now() + 10 * 24 * 60 * 60 * 1000) : null;
 
-    const paymentMethod = body.paymentMethod || "COD";
     const awaitsPaymentCompletion = paymentMethod !== "COD";
 
     const order = await new Order({

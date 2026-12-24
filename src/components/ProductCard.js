@@ -4,16 +4,18 @@ import Link from "next/link";
 import Image from "next/image";
 import { FiPlus, FiArrowRight, FiHeart, FiStar, FiShoppingBag } from "react-icons/fi";
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useWishlistStore } from "@/store/wishlistStore";
 import { getColorValue } from "@/lib/colors";
+import { optimizeImageUrl, BLUR_DATA_URL } from "@/lib/imageOptimizer";
 
 const FALLBACK_IMG =
-  "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=2070";
+  "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=800";
 
 export default function ProductCard({ product, onAddToCart, priority = false }) {
+  const [hasHovered, setHasHovered] = useState(false);
   const hasVariants = product.variants && product.variants.length > 1;
   const formatPrice = useSettingsStore((state) => state.formatPrice);
   const { addItem, removeItem, isInWishlist } = useWishlistStore();
@@ -36,8 +38,8 @@ export default function ProductCard({ product, onAddToCart, priority = false }) 
     return [...new Set([...main, ...variantImgs])];
   }, [product.images, product.variants]);
 
-  const primaryImage = validImages[0] || FALLBACK_IMG;
-  const secondaryImage = validImages[1] || null;
+  const primaryImage = optimizeImageUrl(validImages[0] || FALLBACK_IMG, { width: 600 });
+  const secondaryImage = validImages[1] ? optimizeImageUrl(validImages[1], { width: 600 }) : null;
 
   const swatchColors = useMemo(() => {
     const colors = (product.variants || []).map((v) => v.color).filter(Boolean);
@@ -84,7 +86,12 @@ export default function ProductCard({ product, onAddToCart, priority = false }) 
   };
 
   return (
-    <article className="group card-hover bg-bg-card rounded-2xl border border-border-main/80 hover:border-secondary/40 overflow-hidden relative h-full flex flex-col">
+    <article
+      onMouseEnter={() => {
+        if (secondaryImage && !hasHovered) setHasHovered(true);
+      }}
+      className="group card-hover bg-bg-card rounded-2xl border border-border-main/80 hover:border-secondary/40 overflow-hidden relative h-full flex flex-col"
+    >
       {/* Media Frame — Editorial 4:5 Fashion Portrait Ratio */}
       <div className="relative aspect-[4/5] w-full overflow-hidden bg-bg-section/60">
         <Link href={productHref} className="block w-full h-full relative">
@@ -95,6 +102,7 @@ export default function ProductCard({ product, onAddToCart, priority = false }) 
               muted
               loop
               playsInline
+              preload="metadata"
               className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
             />
           ) : (
@@ -104,12 +112,14 @@ export default function ProductCard({ product, onAddToCart, priority = false }) 
                 alt={`${product.name} - ${categoryLabel} | GRABSZY`}
                 fill
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 22vw"
+                placeholder="blur"
+                blurDataURL={BLUR_DATA_URL}
                 className={`object-cover transition-all duration-700 ease-out group-hover:scale-105 ${
-                  secondaryImage ? "group-hover:opacity-0" : ""
+                  secondaryImage && hasHovered ? "group-hover:opacity-0" : ""
                 }`}
                 priority={priority}
               />
-              {secondaryImage && (
+              {secondaryImage && hasHovered && (
                 <Image
                   src={secondaryImage}
                   alt={`${product.name} alternate view`}
