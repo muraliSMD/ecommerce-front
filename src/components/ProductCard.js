@@ -16,6 +16,7 @@ const FALLBACK_IMG =
 
 export default function ProductCard({ product, onAddToCart, priority = false }) {
   const [hasHovered, setHasHovered] = useState(false);
+  const [loadedSrc, setLoadedSrc] = useState(null);
   const hasVariants = product.variants && product.variants.length > 1;
   const formatPrice = useSettingsStore((state) => state.formatPrice);
   const { addItem, removeItem, isInWishlist } = useWishlistStore();
@@ -107,6 +108,14 @@ export default function ProductCard({ product, onAddToCart, priority = false }) 
             />
           ) : (
             <>
+              {loadedSrc !== primaryImage && (
+                <div
+                  className="absolute inset-0 bg-bg-section/50 flex items-center justify-center pointer-events-none z-[2]"
+                  aria-label="Loading image"
+                >
+                  <span className="w-6 h-6 rounded-full border-2 border-primary/20 border-t-primary dark:border-[#d4af64]/25 dark:border-t-[#d4af64] animate-spin" />
+                </div>
+              )}
               <Image
                 src={primaryImage}
                 alt={`${product.name} - ${categoryLabel} | GRABSZY`}
@@ -114,7 +123,11 @@ export default function ProductCard({ product, onAddToCart, priority = false }) 
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 22vw"
                 placeholder="blur"
                 blurDataURL={BLUR_DATA_URL}
-                className={`object-cover transition-all duration-700 ease-out group-hover:scale-105 ${
+                onLoad={() => setLoadedSrc(primaryImage)}
+                onError={() => setLoadedSrc(primaryImage)}
+                className={`object-cover transition-all duration-500 ease-out group-hover:scale-105 ${
+                  loadedSrc === primaryImage ? "opacity-100" : "opacity-0"
+                } ${
                   secondaryImage && hasHovered ? "group-hover:opacity-0" : ""
                 }`}
                 priority={priority}
