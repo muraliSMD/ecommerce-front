@@ -129,8 +129,8 @@ export default function EditProduct({ params }) {
       return response;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-products"]);
-      queryClient.invalidateQueries(["admin-product", id]);
+      queryClient.invalidateQueries({ queryKey: ["admin-products"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-product", id] });
       toast.success("Product updated successfully!");
       router.push("/admin/products");
     },

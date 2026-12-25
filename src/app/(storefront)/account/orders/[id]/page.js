@@ -59,7 +59,7 @@ export default function OrderDetailsPage() {
           await api.put(endpoint, { reason });
           
           toast.success(modalType === 'cancel' ? "Order cancelled" : "Return requested");
-          queryClient.invalidateQueries(["order", id]);
+          queryClient.invalidateQueries({ queryKey: ["order", id] });
           setModalOpen(false);
           setReason("");
       } catch (error) {
@@ -225,7 +225,7 @@ export default function OrderDetailsPage() {
                              {order.orderStatus === 'Delivered' && item.product && (
                                  <InlineOrderReview 
                                     product={item.product} 
-                                    onReviewSubmitted={() => queryClient.invalidateQueries(["order", id])} 
+                                    onReviewSubmitted={() => queryClient.invalidateQueries({ queryKey: ["order", id] })} 
                                  />
                              )}
                          </div>

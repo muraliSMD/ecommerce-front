@@ -40,7 +40,7 @@ export default function AdminTicketDetailPage() {
     },
     onSuccess: () => {
       setReplyMessage("");
-      queryClient.invalidateQueries(["ticket", id]);
+      queryClient.invalidateQueries({ queryKey: ["ticket", id] });
     },
     onError: () => {
         toast.error("Failed to send reply");
@@ -53,7 +53,7 @@ export default function AdminTicketDetailPage() {
     },
     onSuccess: () => {
       toast.success("Ticket updated successfully");
-      queryClient.invalidateQueries(["ticket", id]);
+      queryClient.invalidateQueries({ queryKey: ["ticket", id] });
     },
     onError: () => {
         toast.error("Failed to update ticket");

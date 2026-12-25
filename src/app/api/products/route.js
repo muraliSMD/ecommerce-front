@@ -2,6 +2,7 @@ import dbConnect from '@/lib/db';
 import Product from '@/models/Product';
 import Category from '@/models/Category';
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { getFullUserFromRequest, isAdmin } from '@/lib/auth';
 import logger from '@/lib/logger';
 
@@ -195,6 +196,7 @@ export async function POST(request) {
     
     const newProduct = new Product({ ...validatedData, slug, sku });
     const savedProduct = await newProduct.save();
+    try { revalidatePath('/', 'layout'); revalidatePath('/shop'); } catch {}
     return NextResponse.json(savedProduct, { status: 201 });
   } catch (error) {
     return NextResponse.json({ message: "Bad request", error }, { status: 400 });

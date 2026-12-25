@@ -98,7 +98,7 @@ export default function AddProduct() {
       return response;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-products"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-products"] });
       toast.success("Product created successfully!");
       router.push("/admin/products");
     },

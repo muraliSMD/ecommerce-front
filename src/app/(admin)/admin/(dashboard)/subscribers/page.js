@@ -26,7 +26,7 @@ export default function SubscribersPage() {
       await api.delete(`/admin/subscribers?id=${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-subscribers"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-subscribers"] });
       toast.success("Subscriber removed");
       setSubscriberToDelete(null);
     },

@@ -26,7 +26,7 @@ export default function MessagesPage() {
       await api.put("/admin/contacts", { id, status });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-contacts"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-contacts"] });
       toast.success("Message status updated");
     },
     onError: (err) => toast.error(err.response?.data?.message || "Failed to update status"),
@@ -37,7 +37,7 @@ export default function MessagesPage() {
       await api.delete(`/admin/contacts?id=${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-contacts"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-contacts"] });
       toast.success("Message deleted");
       setMessageToDelete(null);
     },

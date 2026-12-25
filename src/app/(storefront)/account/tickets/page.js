@@ -29,7 +29,7 @@ export default function TicketsPage() {
     onSuccess: () => {
       setIsModalOpen(false);
       setNewTicket({ subject: "", message: "", priority: "Medium" });
-      queryClient.invalidateQueries(["my-tickets"]);
+      queryClient.invalidateQueries({ queryKey: ["my-tickets"] });
       toast.success("Ticket created successfully");
     },
     onError: (error) => {

@@ -37,7 +37,7 @@ export default function NotificationBell({ className = "", align = "right" }) {
        await api.put("/notifications", { id });
     },
     onSuccess: () => {
-       queryClient.invalidateQueries(["notifications"]);
+       queryClient.invalidateQueries({ queryKey: ["notifications"] });
     }
   });
 
@@ -46,7 +46,7 @@ export default function NotificationBell({ className = "", align = "right" }) {
        await api.put("/notifications", { markAllRead: true });
     },
     onSuccess: () => {
-       queryClient.invalidateQueries(["notifications"]);
+       queryClient.invalidateQueries({ queryKey: ["notifications"] });
     }
   });
 

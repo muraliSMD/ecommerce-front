@@ -62,7 +62,7 @@ export default function AdminGallery() {
   const createCatMutation = useMutation({
     mutationFn: async (data) => await api.post("/gallery/categories", data),
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-gallery-categories"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-gallery-categories"] });
       setNewCatName("");
       toast.success("Category created!");
     }
@@ -71,7 +71,7 @@ export default function AdminGallery() {
   const updateCatMutation = useMutation({
     mutationFn: async (data) => await api.put("/gallery/categories", data),
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-gallery-categories"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-gallery-categories"] });
       setEditingCat(null);
       toast.success("Category updated!");
     }
@@ -80,7 +80,7 @@ export default function AdminGallery() {
   const deleteCatMutation = useMutation({
     mutationFn: async (id) => await api.delete(`/gallery/categories?id=${id}`),
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-gallery-categories"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-gallery-categories"] });
       toast.success("Category deleted!");
     }
   });
@@ -91,7 +91,7 @@ export default function AdminGallery() {
       await api.post("/gallery", data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-gallery"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-gallery"] });
       toast.success("Gallery item created successfully!");
       setIsAdding(false);
       resetForm();
@@ -106,7 +106,7 @@ export default function AdminGallery() {
       await api.put("/gallery", data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-gallery"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-gallery"] });
       toast.success("Gallery item updated successfully!");
       setEditingItem(null);
       setIsAdding(false);
@@ -122,7 +122,7 @@ export default function AdminGallery() {
       await api.delete(`/gallery?id=${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-gallery"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-gallery"] });
       toast.success("Gallery item deleted successfully!");
       setItemToDelete(null);
     },

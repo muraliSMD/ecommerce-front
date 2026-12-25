@@ -75,8 +75,8 @@ export default function AdminCollections() {
       return collectionRes;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-collections"]);
-      queryClient.invalidateQueries(["admin-products"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-collections"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-products"] });
       toast.success(editingCollection ? "Collection updated" : "Collection created");
       handleCloseModal();
     },
@@ -88,8 +88,8 @@ export default function AdminCollections() {
   const deleteMutation = useMutation({
     mutationFn: (id) => api.delete(`/admin/collections/${id}`),
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-collections"]);
-      queryClient.invalidateQueries(["admin-products"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-collections"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-products"] });
       toast.success("Collection deleted");
       setCollectionToDelete(null);
     },
@@ -104,7 +104,7 @@ export default function AdminCollections() {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-collections"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-collections"] });
       toast.success("Collection visibility updated");
     },
     onError: () => {

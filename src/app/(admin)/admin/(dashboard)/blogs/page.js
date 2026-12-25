@@ -31,7 +31,7 @@ export default function AdminBlogsPage() {
       await api.delete(`/blogs/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-blogs"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-blogs"] });
       toast.success("Blog deleted successfully");
     },
     onError: () => {

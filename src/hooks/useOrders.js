@@ -14,7 +14,7 @@ export function useOrders() {
 
   const createOrder = useMutation({
     mutationFn: (order) => api.post("/orders", order),
-    onSuccess: () => queryClient.invalidateQueries(["orders"]),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["orders"] }),
   });
 
   return { orders, isLoading, error, createOrder };

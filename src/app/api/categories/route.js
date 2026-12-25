@@ -2,16 +2,18 @@ import dbConnect from '@/lib/db';
 import Category from '@/models/Category';
 import { getFullUserFromRequest, isAdmin } from '@/lib/auth';
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
   await dbConnect();
   try {
     // Return all categories as a flat list. Frontend will build the tree.
-    // Populate parent for easier debugging if needed, but simple find is enough
     const categories = await Category.find().populate({ path: 'parent', select: 'name', strictPopulate: false }).sort({ level: 1, name: 1 }).lean();
     return NextResponse.json(categories, {
       headers: {
-        'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+        'Cache-Control': 'no-store',
       },
     });
   } catch (error) {
@@ -90,6 +92,12 @@ export async function POST(request) {
         description,
         isActive: validation.data.isActive ?? true
     });
+
+    try {
+        revalidatePath('/', 'layout');
+    } catch {
+        // Ignore revalidation errors outside Next request lifecycle
+    }
 
     return NextResponse.json(category, { status: 201 });
   } catch (error) {

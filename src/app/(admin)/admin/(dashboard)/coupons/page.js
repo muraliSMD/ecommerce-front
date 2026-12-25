@@ -39,7 +39,7 @@ export default function AdminCoupons() {
       await api.delete(`/coupons/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-coupons"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-coupons"] });
       toast.success("Coupon deleted successfully");
       setCouponToDelete(null);
     },
