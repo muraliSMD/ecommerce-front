@@ -57,7 +57,7 @@ export default function AdminProducts() {
   const deleteProductMutation = useMutation({
     mutationFn: (id) => api.delete(`/products/${id}`),
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-products"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-products"] });
       toast.success("Product deleted successfully");
       setProductToDelete(null); // Clear productToDelete after successful deletion
     },
@@ -69,7 +69,7 @@ export default function AdminProducts() {
   const bulkCollectionMutation = useMutation({
     mutationFn: (data) => api.post(`/admin/collections/bulk`, data),
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-products"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-products"] });
       toast.success("Products added to collection");
       setIsCollectionModalOpen(false);
       setSelectedProducts([]);
@@ -83,7 +83,7 @@ export default function AdminProducts() {
   const duplicateProductMutation = useMutation({
     mutationFn: (id) => api.post(`/products/${id}/duplicate`),
     onSuccess: (response) => {
-      queryClient.invalidateQueries(["admin-products"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-products"] });
       toast.success("Product duplicated successfully");
       router.push(`/admin/products/edit/${response.data._id}`);
     },
@@ -102,7 +102,7 @@ export default function AdminProducts() {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-products"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-products"] });
       toast.success("Product visibility updated");
     },
     onError: () => {

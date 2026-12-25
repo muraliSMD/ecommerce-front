@@ -29,7 +29,7 @@ export default function TicketDetailPage() {
     },
     onSuccess: () => {
       setReplyMessage("");
-      queryClient.invalidateQueries(["ticket", id]);
+      queryClient.invalidateQueries({ queryKey: ["ticket", id] });
     },
     onError: () => {
         toast.error("Failed to send reply");

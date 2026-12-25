@@ -27,7 +27,7 @@ export default function CustomersPage() {
       await api.put("/admin/users", { userId, isBanned });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-users"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
       toast.success("User status updated");
       setUserToBan(null);
     },
@@ -39,7 +39,7 @@ export default function CustomersPage() {
       await api.delete(`/admin/users?userId=${userId}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-users"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
       toast.success("User deleted successfully");
       setUserToDelete(null);
     },

@@ -34,7 +34,7 @@ export default function AddCoupon() {
         await api.post("/coupons", payload);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-coupons"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-coupons"] });
       toast.success("Coupon created successfully");
       router.push("/admin/coupons");
     },

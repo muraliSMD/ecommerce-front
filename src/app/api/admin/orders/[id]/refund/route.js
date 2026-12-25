@@ -23,8 +23,13 @@ export async function PUT(request, { params }) {
       return NextResponse.json({ message: "Order not found" }, { status: 404 });
     }
 
-    // 3. Verify Razorpay Payment Exists
-    if (order.paymentMethod !== 'Online' && order.paymentMethod !== 'Razorpay') {
+    // 3. Verify Razorpay Payment Exists (supports Online, Razorpay, and Razorpay-powered Mobile UPI)
+    const isRazorpayOrder =
+      order.paymentMethod === 'Online' ||
+      order.paymentMethod === 'Razorpay' ||
+      (order.paymentMethod === 'UPI' && Boolean(order.razorpayOrderId));
+
+    if (!isRazorpayOrder) {
       return NextResponse.json({ message: "Order was not paid via Razorpay/Online" }, { status: 400 });
     }
 

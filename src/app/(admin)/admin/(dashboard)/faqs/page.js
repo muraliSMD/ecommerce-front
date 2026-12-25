@@ -26,7 +26,7 @@ export default function AdminFAQsPage() {
       await api.delete(`/faqs/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-faqs"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-faqs"] });
       toast.success("FAQ deleted successfully");
       setFaqToDelete(null);
     },
@@ -37,7 +37,7 @@ export default function AdminFAQsPage() {
       await api.put(`/faqs/${id}`, { isActive });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-faqs"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-faqs"] });
       toast.success("Status updated");
     },
   });

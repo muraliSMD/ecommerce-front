@@ -54,7 +54,7 @@ export default function FAQFormPage() {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-faqs"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-faqs"] });
       toast.success(isEdit ? "FAQ updated" : "FAQ created");
       router.push("/admin/faqs");
     },

@@ -83,8 +83,8 @@ export default function AdminOrderDetails() {
       await api.put(`/orders/${id}`, payload);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-order", id]);
-      queryClient.invalidateQueries(["admin-orders"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-order", id] });
+      queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
       toast.success("Order status updated");
       setRejectionModalOpen(false);
       setRejectionReason("");
@@ -141,7 +141,7 @@ export default function AdminOrderDetails() {
       await api.delete(`/orders/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-orders"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
       toast.success("Order deleted successfully");
       router.push("/admin/orders");
     },
@@ -163,7 +163,7 @@ export default function AdminOrderDetails() {
     },
     onSuccess: () => {
         toast.success('Payment successfully refunded via Razorpay');
-        queryClient.invalidateQueries(['admin-order', id]);
+        queryClient.invalidateQueries({ queryKey: ['admin-order', id] });
     },
     onError: (error) => {
         toast.error(error.message || 'Refund failed');

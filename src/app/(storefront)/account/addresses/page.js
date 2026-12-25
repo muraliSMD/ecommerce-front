@@ -41,7 +41,7 @@ export default function AddressesPage() {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["addresses"]);
+      queryClient.invalidateQueries({ queryKey: ["addresses"] });
       toast.success("Address added successfully");
       setShowAddForm(false);
       setFormData({ 
@@ -56,7 +56,7 @@ export default function AddressesPage() {
       await api.delete(`/user/addresses?id=${id}`);
     },
     onSuccess: () => {
-       queryClient.invalidateQueries(["addresses"]);
+       queryClient.invalidateQueries({ queryKey: ["addresses"] });
        toast.success("Address removed");
     },
     onError: (err) => toast.error("Failed to remove address"),

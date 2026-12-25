@@ -2,6 +2,7 @@ import dbConnect from '@/lib/db';
 import Category from '@/models/Category';
 import { getFullUserFromRequest, isAdmin } from '@/lib/auth';
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 
 export async function PUT(request, { params }) {
   try {
@@ -59,6 +60,13 @@ export async function PUT(request, { params }) {
         );
     }
 
+    try {
+      revalidatePath('/', 'layout');
+      revalidatePath('/shop');
+    } catch {
+      // Ignore revalidation errors outside Next request lifecycle
+    }
+
     return NextResponse.json(updatedCategory);
   } catch (error) {
     return NextResponse.json({ message: error.message }, { status: 400 });
@@ -79,6 +87,16 @@ export async function DELETE(request, { params }) {
 
     if (!deletedCategory) {
       return NextResponse.json({ message: "Category not found" }, { status: 404 });
+    }
+
+    // Also remove any orphaned child subcategories under the deleted category
+    await Category.deleteMany({ $or: [{ parent: id }, { ancestors: id }] });
+
+    try {
+      revalidatePath('/', 'layout');
+      revalidatePath('/shop');
+    } catch {
+      // Ignore revalidation errors outside Next request lifecycle
     }
 
     return NextResponse.json({ message: "Category deleted successfully" });

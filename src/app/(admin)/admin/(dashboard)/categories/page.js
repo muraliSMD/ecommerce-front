@@ -105,11 +105,11 @@ export default function CategoriesPage() {
   const [uploading, setUploading] = useState(false);
   const [categoryToDelete, setCategoryToDelete] = useState(null);
 
-  // Fetch Categories
+  // Fetch Categories (uncached for admin)
   const { data: categories, isLoading } = useQuery({
     queryKey: ["admin-categories"],
     queryFn: async () => {
-      const { data } = await api.get("/categories");
+      const { data } = await api.get("/categories?admin=true");
       return data;
     },
   });
@@ -120,8 +120,13 @@ export default function CategoriesPage() {
        const { data: res } = await api.post("/categories", data);
        return res;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries(["admin-categories"]);
+    onSuccess: (newCategory) => {
+      if (newCategory) {
+        queryClient.setQueryData(["admin-categories"], (old) =>
+          Array.isArray(old) ? [...old, newCategory] : [newCategory]
+        );
+      }
+      queryClient.invalidateQueries({ queryKey: ["admin-categories"] });
       toast.success("Category created!");
       closeModal();
     },
@@ -134,8 +139,15 @@ export default function CategoriesPage() {
        const { data: res } = await api.put(`/categories/${id}`, data);
        return res;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries(["admin-categories"]);
+    onSuccess: (updatedCategory) => {
+      if (updatedCategory) {
+        queryClient.setQueryData(["admin-categories"], (old) =>
+          Array.isArray(old)
+            ? old.map((c) => (c._id === updatedCategory._id ? { ...c, ...updatedCategory } : c))
+            : old
+        );
+      }
+      queryClient.invalidateQueries({ queryKey: ["admin-categories"] });
       toast.success("Category updated!");
       closeModal();
     },
@@ -146,10 +158,13 @@ export default function CategoriesPage() {
   const deleteMutation = useMutation({
     mutationFn: async (id) => {
        const { data: res } = await api.delete(`/categories/${id}`);
-       return res;
+       return { id, res };
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries(["admin-categories"]);
+    onSuccess: ({ id }) => {
+      queryClient.setQueryData(["admin-categories"], (old) =>
+        Array.isArray(old) ? old.filter((c) => c._id !== id) : old
+      );
+      queryClient.invalidateQueries({ queryKey: ["admin-categories"] });
       toast.success("Category deleted!");
     },
     onError: (err) => toast.error(err.response?.data?.message || "Failed to delete")

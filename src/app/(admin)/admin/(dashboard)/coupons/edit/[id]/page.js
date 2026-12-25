@@ -56,8 +56,8 @@ export default function EditCoupon() {
         await api.put(`/coupons/${id}`, payload);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-coupons"]);
-      queryClient.invalidateQueries(["admin-coupon", id]);
+      queryClient.invalidateQueries({ queryKey: ["admin-coupons"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-coupon", id] });
       toast.success("Coupon updated successfully");
       router.push("/admin/coupons");
     },

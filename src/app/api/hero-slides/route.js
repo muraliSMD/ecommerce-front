@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import dbConnect from "@/lib/db";
 import HeroSlide from "@/models/HeroSlide";
 import { getFullUserFromRequest, isAdmin } from "@/lib/auth";
@@ -50,6 +51,7 @@ export async function POST(request) {
     }
 
     const slide = await HeroSlide.create(validation.data);
+    try { revalidatePath("/", "layout"); } catch {}
     return NextResponse.json(slide, { status: 201 });
   } catch (error) {
     return NextResponse.json({ message: error.message }, { status: 400 });
@@ -84,6 +86,7 @@ export async function PUT(request) {
     if (!slide) {
       return NextResponse.json({ message: "Slide not found" }, { status: 404 });
     }
+    try { revalidatePath("/", "layout"); } catch {}
     return NextResponse.json(slide);
   } catch (error) {
     return NextResponse.json({ message: error.message }, { status: 400 });
@@ -105,6 +108,7 @@ export async function DELETE(request) {
     }
 
     await HeroSlide.findByIdAndDelete(id);
+    try { revalidatePath("/", "layout"); } catch {}
     return NextResponse.json({ message: "Slide deleted" });
   } catch (error) {
     return NextResponse.json({ message: error.message }, { status: 400 });

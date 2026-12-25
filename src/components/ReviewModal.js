@@ -21,7 +21,7 @@ export default function ReviewModal({ isOpen, onClose, productId, productName, p
       toast.success("Review submitted successfully!");
       setComment("");
       setRating(5);
-      queryClient.invalidateQueries(["product", productId]);
+      queryClient.invalidateQueries({ queryKey: ["product", productId] });
       if (onItemReviewed) onItemReviewed();
       onClose();
     },
