@@ -1,22 +1,39 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import { BLUR_DATA_URL } from "@/lib/imageOptimizer";
 import cloudinaryLoader from "@/lib/cloudinaryLoader";
 
-export default function ZoomImage({ src, zoomAmount = 200, priority = false }) {
-  const [backgroundPos, setBackgroundPos] = useState("center");
+export default function ZoomImage({ src, zoomAmount = 220, priority = false }) {
+  const [origin, setOrigin] = useState("50% 50%");
   const [isZoomed, setIsZoomed] = useState(false);
   const [loadedSrc, setLoadedSrc] = useState(null);
+  const [loadedZoomSrc, setLoadedZoomSrc] = useState(null);
+
+  const zoomedSrc = src ? cloudinaryLoader({ src, width: 1400, quality: 80 }) : "";
+  const isLoaded = loadedSrc === src;
+  const isZoomHiResReady = loadedZoomSrc === zoomedSrc;
+  const scaleFactor = Math.max(1.5, zoomAmount / 100);
+
+  // Preload the high-res zoom image only when hovered, without blocking or hiding the current image
+  useEffect(() => {
+    if (!isZoomed || !zoomedSrc || isZoomHiResReady) return;
+    let cancelled = false;
+    const img = new window.Image();
+    img.onload = () => {
+      if (!cancelled) setLoadedZoomSrc(zoomedSrc);
+    };
+    img.src = zoomedSrc;
+    return () => {
+      cancelled = true;
+    };
+  }, [isZoomed, zoomedSrc, isZoomHiResReady]);
 
   if (!src) return null;
 
-  const isLoaded = loadedSrc === src;
-  const zoomedSrc = cloudinaryLoader({ src, width: 1400, quality: 80 });
-
   return (
     <div
-      className="relative w-full h-full cursor-zoom-in bg-bg-section/40"
+      className="relative w-full h-full overflow-hidden cursor-zoom-in bg-bg-section/40"
       style={{
         cursor: isZoomed ? "zoom-out" : "zoom-in",
       }}
@@ -25,15 +42,21 @@ export default function ZoomImage({ src, zoomAmount = 200, priority = false }) {
         const rect = e.currentTarget.getBoundingClientRect();
         const x = ((e.clientX - rect.left) / rect.width) * 100;
         const y = ((e.clientY - rect.top) / rect.height) * 100;
-        setBackgroundPos(`${x}% ${y}%`);
+        setOrigin(`${x}% ${y}%`);
       }}
-      onMouseEnter={() => setIsZoomed(true)}
+      onMouseEnter={(e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * 100;
+        const y = ((e.clientY - rect.top) / rect.height) * 100;
+        setOrigin(`${x}% ${y}%`);
+        setIsZoomed(true);
+      }}
       onMouseLeave={() => {
         setIsZoomed(false);
-        setBackgroundPos("center");
+        setOrigin("50% 50%");
       }}
     >
-      {/* Compact loader + soft shimmer while image is loading */}
+      {/* Compact loader while main image is loading */}
       {!isLoaded && (
         <div
           className="absolute inset-0 bg-bg-section/50 flex items-center justify-center pointer-events-none z-[2]"
@@ -43,7 +66,7 @@ export default function ZoomImage({ src, zoomAmount = 200, priority = false }) {
         </div>
       )}
 
-      {/* Main image — loaded directly from Cloudinary CDN at responsive width */}
+      {/* Main image — zooms instantaneously on desktop hover with zero white flash */}
       <Image
         src={src}
         alt="Product Zoom"
@@ -56,22 +79,25 @@ export default function ZoomImage({ src, zoomAmount = 200, priority = false }) {
         blurDataURL={BLUR_DATA_URL}
         onLoad={() => setLoadedSrc(src)}
         onError={() => setLoadedSrc(src)}
-        className={`object-contain transition-opacity duration-200 ${
+        style={{
+          transformOrigin: origin,
+          transform: isZoomed && isLoaded ? `scale(${scaleFactor})` : "scale(1)",
+        }}
+        className={`object-contain transition-opacity duration-200 md:transition-transform md:duration-100 md:ease-out will-change-transform ${
           isLoaded ? "opacity-100" : "opacity-0"
         }`}
         sizes="(max-width: 768px) 92vw, (max-width: 1200px) 50vw, 640px"
       />
 
-      {/* Zoom overlay (desktop hover only) */}
-      {isZoomed && isLoaded && (
+      {/* High-res zoom layer — ONLY shown once fully loaded so it never flashes white */}
+      {isZoomed && isLoaded && isZoomHiResReady && (
         <div
-          className="hidden md:block absolute inset-0 z-10 bg-white"
+          className="hidden md:block absolute inset-0 z-10 pointer-events-none bg-bg-surface"
           style={{
             backgroundImage: `url(${zoomedSrc})`,
             backgroundRepeat: "no-repeat",
             backgroundSize: `${zoomAmount}%`,
-            backgroundPosition: backgroundPos,
-            transition: "background-position 0.05s ease-out",
+            backgroundPosition: origin,
           }}
         />
       )}
