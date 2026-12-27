@@ -37,7 +37,10 @@ export const useSettingsStore = create(
         },
         marketing: {
           showChatbot: true,
-          whatsappNumber: ""
+          whatsappNumber: "",
+          instagramHandle: "",
+          instagramUrl: "",
+          facebookUrl: "",
         },
         appLinks: {
           android: "",

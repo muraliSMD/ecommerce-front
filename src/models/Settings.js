@@ -51,6 +51,9 @@ const settingsSchema = new mongoose.Schema({
     showSignupPopup: { type: Boolean, default: true },
     showChatbot: { type: Boolean, default: true },
     whatsappNumber: { type: String, default: "" },
+    instagramHandle: { type: String, default: "" },
+    instagramUrl: { type: String, default: "" },
+    facebookUrl: { type: String, default: "" },
   },
 
   // App Links & PWA

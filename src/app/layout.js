@@ -28,6 +28,12 @@ export async function generateMetadata() {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://grabszy.com";
   
   const brandName = settings.siteName || "GRABSZY";
+  const rawAppIcon = settings.logo?.trim() || settings.favicon?.trim() || "";
+  const appleTouchIcon =
+    rawAppIcon.includes("res.cloudinary.com") && rawAppIcon.includes("/image/upload/")
+      ? rawAppIcon.replace("/image/upload/", "/image/upload/f_png,w_180,h_180,c_pad,b_white/")
+      : rawAppIcon || "/icons/icon-192x192.png";
+
   return {
     title: settings.seo?.metaTitle || `${brandName} | Premium Clothing & Lifestyle`,
     description: settings.seo?.metaDescription || `Experience the next generation of online shopping with ${brandName}.`,
@@ -35,10 +41,15 @@ export async function generateMetadata() {
     alternates: {
       canonical: siteUrl,
     },
-    manifest: '/manifest.json',
+    manifest: '/api/manifest',
+    appleWebApp: {
+      capable: true,
+      title: brandName,
+      statusBarStyle: 'default',
+    },
     icons: {
-      icon: settings.favicon || '/favicon.ico',
-      apple: '/icons/icon-192x192.png',
+      icon: settings.favicon || settings.logo || '/favicon.ico',
+      apple: appleTouchIcon,
     },
     openGraph: {
       title: settings.seo?.metaTitle,

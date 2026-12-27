@@ -48,29 +48,31 @@ export default function Footer() {
             </p>
 
             <div className="flex gap-3 pt-1">
-              {[
-                {
-                  Icon: Facebook,
-                  href: "https://www.facebook.com/profile.php?id=61585047283172",
-                  label: "Facebook",
-                },
-                {
-                  Icon: Instagram,
-                  href: "https://www.instagram.com/grabszyclothingstore/",
-                  label: "Instagram",
-                },
-              ].map((social, i) => (
-                <a
-                  key={i}
-                  href={social.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-10 h-10 rounded-full bg-white/5 border border-white/15 flex items-center justify-center text-[#d4af64] hover:text-[#0d1613] hover:bg-[#d4af64] hover:border-[#d4af64] transition-all"
-                  aria-label={social.label}
-                >
-                  <social.Icon size={17} />
-                </a>
-              ))}
+              {(() => {
+                const igHandle = (settings?.marketing?.instagramHandle || "").trim().replace(/^@+/, "");
+                const igHref =
+                  (settings?.marketing?.instagramUrl || "").trim() ||
+                  (igHandle ? `https://www.instagram.com/${igHandle}/` : "");
+                const fbHref = (settings?.marketing?.facebookUrl || "").trim();
+
+                const socials = [
+                  fbHref ? { Icon: Facebook, href: fbHref, label: "Facebook" } : null,
+                  igHref ? { Icon: Instagram, href: igHref, label: "Instagram" } : null,
+                ].filter(Boolean);
+
+                return socials.map((social, i) => (
+                  <a
+                    key={i}
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-10 h-10 rounded-full bg-white/5 border border-white/15 flex items-center justify-center text-[#d4af64] hover:text-[#0d1613] hover:bg-[#d4af64] hover:border-[#d4af64] transition-all"
+                    aria-label={social.label}
+                  >
+                    <social.Icon size={17} />
+                  </a>
+                ));
+              })()}
             </div>
           </div>
 

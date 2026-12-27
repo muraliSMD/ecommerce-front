@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useUserStore } from "@/store/userStore";
+import { useSettingsStore } from "@/store/settingsStore";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { FiMail, FiLock, FiArrowRight, FiShield, FiEye, FiEyeOff } from "react-icons/fi";
@@ -11,6 +12,7 @@ import { api } from "@/lib/api";
 export default function AdminLogin() {
   const router = useRouter();
   const { login } = useUserStore();
+  const brandName = useSettingsStore((state) => state.settings?.siteName) || "GRABSZY";
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
@@ -57,7 +59,7 @@ export default function AdminLogin() {
             <div className="bg-primary/20 w-16 h-16 rounded-3xl flex items-center justify-center mx-auto mb-6 text-primary ring-1 ring-primary/30 group-hover:scale-110 transition-transform duration-500">
               <FiShield size={32} />
             </div>
-            <h1 className="text-4xl font-display font-bold text-white tracking-tight">GRABSZY <span className="text-primary">Admin</span></h1>
+            <h1 className="text-4xl font-display font-bold text-white tracking-tight">{brandName} <span className="text-primary">Admin</span></h1>
             <p className="text-gray-400 mt-3 font-medium">Restricted Access Area</p>
           </div>
 
