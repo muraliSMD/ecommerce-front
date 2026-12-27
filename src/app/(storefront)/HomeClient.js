@@ -21,6 +21,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import toast from "react-hot-toast";
 import { optimizeImageUrl, BLUR_DATA_URL } from "@/lib/imageOptimizer";
+import { useSettingsStore } from "@/store/settingsStore";
 
 // Below-the-fold sections loaded dynamically to reduce initial JS bundle on home page
 const AppDownloadSection = dynamic(() => import("@/components/AppDownloadSection"), {
@@ -150,6 +151,7 @@ export default function HomeClient({
   initialCollections = [],
 }) {
   const addToCart = useCartStore((state) => state.addToCart);
+  const brandName = useSettingsStore((state) => state.settings?.siteName) || "GRABSZY";
   const categorySliderRef = useRef(null);
   const [email, setEmail] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -171,7 +173,7 @@ export default function HomeClient({
     try {
       setIsSubmitting(true);
       const { data } = await api.post("/newsletter/subscribe", { email: trimmed });
-      toast.success(data.message || "Welcome to the GRABSZY Club!");
+      toast.success(data.message || `Welcome to the ${brandName} Club!`);
       setEmail("");
     } catch (error) {
       toast.error(error.response?.data?.message || "Subscription failed");
@@ -199,7 +201,6 @@ export default function HomeClient({
       return data;
     },
     initialData: initialCategories.length > 0 ? initialCategories : undefined,
-    staleTime: 60 * 1000,
   });
 
   const { data: featuredProducts } = useQuery({
@@ -209,7 +210,6 @@ export default function HomeClient({
       return data;
     },
     initialData: initialFeaturedProducts.length > 0 ? initialFeaturedProducts : undefined,
-    staleTime: 60 * 1000,
   });
 
   const { data: collections, isLoading: isCollectionsLoading } = useQuery({
@@ -219,7 +219,6 @@ export default function HomeClient({
       return data;
     },
     initialData: initialCollections.length > 0 ? initialCollections : undefined,
-    staleTime: 60 * 1000,
   });
 
   const displayCategories =
@@ -227,7 +226,7 @@ export default function HomeClient({
 
   return (
     <main className="bg-bg-main min-h-screen">
-      <h1 className="sr-only">GRABSZY | Premium Clothing &amp; Lifestyle - Online Fashion Store</h1>
+      <h1 className="sr-only">{brandName} | Premium Clothing &amp; Lifestyle - Online Fashion Store</h1>
 
       {/* 1. Hero Banner Slider */}
       <HeroSlider initialSlides={initialSlides} />
@@ -420,7 +419,7 @@ export default function HomeClient({
           <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center p-5 sm:p-10 md:p-16">
             <div className="lg:col-span-7 space-y-5">
               <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.25em] text-[#d4af64]">
-                ✦ The GRABSZY Atelier
+                ✦ The {brandName} Atelier
               </span>
               <h2 className="text-3xl sm:text-4xl md:text-6xl font-display font-semibold leading-[1.08] text-[#faf6ee]">
                 Timeless Weaves,{" "}
@@ -505,7 +504,7 @@ export default function HomeClient({
               transition={{ duration: 0.5 }}
               className="text-3xl sm:text-4xl md:text-5xl font-display font-semibold leading-tight text-[#faf6ee]"
             >
-              Join the GRABSZY Club
+              Join the {brandName} Club
             </motion.h2>
             <p className="text-[#c5d1ca] text-sm sm:text-base max-w-lg mx-auto leading-relaxed">
               Receive early access to festive launches, styling notes, and members-only privileges straight to your inbox.

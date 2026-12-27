@@ -19,6 +19,7 @@ export default function ProductCard({ product, onAddToCart, priority = false }) 
   const [loadedSrc, setLoadedSrc] = useState(null);
   const hasVariants = product.variants && product.variants.length > 1;
   const formatPrice = useSettingsStore((state) => state.formatPrice);
+  const brandName = useSettingsStore((state) => state.settings?.siteName) || "GRABSZY";
   const { addItem, removeItem, isInWishlist } = useWishlistStore();
   const router = useRouter();
 
@@ -118,7 +119,7 @@ export default function ProductCard({ product, onAddToCart, priority = false }) 
               )}
               <Image
                 src={primaryImage}
-                alt={`${product.name} - ${categoryLabel} | GRABSZY`}
+                alt={`${product.name} - ${categoryLabel} | ${brandName}`}
                 fill
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 22vw"
                 placeholder="blur"

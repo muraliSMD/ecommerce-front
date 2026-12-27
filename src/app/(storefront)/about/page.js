@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { FiCheck, FiAward, FiUsers, FiTrendingUp } from "react-icons/fi";
 import { BLUR_DATA_URL } from "@/lib/imageOptimizer";
+import { useSettingsStore } from "@/store/settingsStore";
 
 const HERO_IMG =
   "https://images.unsplash.com/photo-1441986300917-64674bd600d8?q=80&w=1600&auto=format&fit=crop";
@@ -12,6 +13,7 @@ const STORY_IMG =
   "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?q=80&w=1200&auto=format&fit=crop";
 
 export default function AboutPage() {
+  const brandName = useSettingsStore((state) => state.settings?.siteName) || "GRABSZY";
   const [heroSrc, setHeroSrc] = useState(HERO_IMG);
   const [storySrc, setStorySrc] = useState(STORY_IMG);
   const [storyLoaded, setStoryLoaded] = useState(false);
@@ -23,7 +25,7 @@ export default function AboutPage() {
         <div className="absolute inset-0 z-0">
           <Image
             src={heroSrc}
-            alt="About GRABSZY"
+            alt={`About ${brandName}`}
             fill
             sizes="100vw"
             priority
@@ -39,7 +41,7 @@ export default function AboutPage() {
             Since 1999
           </span>
           <h1 className="text-3xl md:text-5xl font-display font-bold mb-6">
-            We Are <span className="text-[#d4af64]">GRABSZY</span>
+            We Are <span className="text-[#d4af64]">{brandName}</span>
           </h1>
           <p className="text-gray-200 text-lg md:text-xl max-w-2xl mx-auto">
             Bridging the gap between premium quality and wholesale prices for over 25 years.

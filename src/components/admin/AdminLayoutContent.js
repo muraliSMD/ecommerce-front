@@ -1,13 +1,27 @@
 "use client";
 
 import { useState, useEffect, Suspense } from "react";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import AdminSidebar from "@/components/AdminSidebar";
 import TransitionBar from "@/components/TransitionBar";
 import Breadcrumbs from "@/components/Breadcrumbs";
 
 export default function AdminLayoutContent({ children }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+
+  // Automatically refresh Next.js Router Cache & invalidate client queries after any admin mutation
+  useEffect(() => {
+    const handleAdminMutation = () => {
+      queryClient.invalidateQueries();
+      router.refresh();
+    };
+    window.addEventListener("admin-data-mutated", handleAdminMutation);
+    return () => window.removeEventListener("admin-data-mutated", handleAdminMutation);
+  }, [queryClient, router]);
 
   // Load collapse preference from localStorage on mount
   useEffect(() => {

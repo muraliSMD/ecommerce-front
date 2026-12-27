@@ -27,9 +27,10 @@ export async function generateMetadata() {
   const settings = await getSiteSettings();
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://grabszy.com";
   
+  const brandName = settings.siteName || "GRABSZY";
   return {
-    title: settings.seo?.metaTitle || "GRABSZY | Premium Clothing & Lifestyle",
-    description: settings.seo?.metaDescription || "Experience the next generation of online shopping with Grabszy.",
+    title: settings.seo?.metaTitle || `${brandName} | Premium Clothing & Lifestyle`,
+    description: settings.seo?.metaDescription || `Experience the next generation of online shopping with ${brandName}.`,
     keywords: settings.seo?.metaKeywords || "fashion, clothing, premium, ecommerce",
     alternates: {
       canonical: siteUrl,

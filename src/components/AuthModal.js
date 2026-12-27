@@ -4,11 +4,13 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
 import { useUserStore } from "@/store/userStore";
+import { useSettingsStore } from "@/store/settingsStore";
 import toast from "react-hot-toast";
 import { FiX, FiMail, FiLock, FiUser, FiArrowRight, FiEye, FiEyeOff } from "react-icons/fi";
 
 export default function AuthModal() {
   const queryClient = useQueryClient();
+  const brandName = useSettingsStore((state) => state.settings?.siteName) || "GRABSZY";
   const { isAuthModalOpen, authMode, setAuthModalOpen, login } = useUserStore();
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -85,7 +87,7 @@ export default function AuthModal() {
               login(data.user, data.token);
               // Invalidate all queries to refresh data (like linked guest orders)
               queryClient.invalidateQueries();
-              toast.success("Welcome back to GRABSZY!");
+              toast.success(`Welcome back to ${brandName}!`);
               setAuthModalOpen(false);
             } else {
               toast.success("Account created! Please login.");
@@ -131,16 +133,16 @@ export default function AuthModal() {
 
           <div className="flex flex-col items-center text-center mb-8">
             <div className="bg-primary w-12 h-12 rounded-2xl flex items-center justify-center mb-6 shadow-lg shadow-primary/20">
-              <span className="text-white font-bold text-2xl font-display">S</span>
+              <span className="text-white font-bold text-2xl font-display">{brandName.charAt(0).toUpperCase()}</span>
             </div>
             <h2 className="text-3xl font-display font-bold text-gray-900">
               {currentMode === "login" ? "Welcome Back" : currentMode === "signup" ? "Create Account" : "Reset Password"}
             </h2>
             <p className="text-gray-500 mt-2">
               {currentMode === "login" 
-                ? "Sign in to access your GRABSZY account" 
+                ? `Sign in to access your ${brandName} account` 
                 : currentMode === "signup" 
-                ? "Join the GRABSZY movement today"
+                ? `Join the ${brandName} movement today`
                 : "Enter your email to receive a reset link"}
             </p>
           </div>

@@ -23,6 +23,7 @@ import {
 } from "react-icons/fi";
 import { useState, useEffect } from "react";
 import { useUserStore } from "@/store/userStore";
+import { useSettingsStore } from "@/store/settingsStore";
 import NotificationBell from "./NotificationBell";
 
 const navItems = [
@@ -52,6 +53,7 @@ export default function AdminSidebar({
   const pathname = usePathname();
   const router = useRouter();
   const { logout, userInfo } = useUserStore();
+  const brandName = useSettingsStore((state) => state.settings?.siteName) || "GRABSZY";
   
   const [localIsCollapsed, localSetIsCollapsed] = useState(false);
   const [localIsMobileOpen, localSetIsMobileOpen] = useState(false);
@@ -81,8 +83,8 @@ export default function AdminSidebar({
     {/* Mobile Top Navigation Bar */}
     <header className="md:hidden fixed top-0 left-0 right-0 h-16 bg-gray-900 text-white z-[40] flex items-center justify-between px-4 sm:px-6 shadow-md">
       <div className="flex items-center gap-3">
-        <div className="bg-primary w-8 h-8 rounded-xl flex items-center justify-center font-bold text-lg">S</div>
-        <span className="text-xl font-display font-bold tracking-tight">GRABSZY <span className="text-primary font-normal text-xs uppercase tracking-widest ml-1">Admin</span></span>
+        <div className="bg-primary w-8 h-8 rounded-xl flex items-center justify-center font-bold text-lg">{brandName.charAt(0).toUpperCase()}</div>
+        <span className="text-xl font-display font-bold tracking-tight">{brandName} <span className="text-primary font-normal text-xs uppercase tracking-widest ml-1">Admin</span></span>
       </div>
       
       <div className="flex items-center gap-4">
@@ -114,8 +116,8 @@ export default function AdminSidebar({
       <div className="hidden md:flex p-6 mb-8 items-center justify-between">
         {!isCollapsed && (
           <div className="flex items-center gap-3">
-            <div className="bg-primary w-8 h-8 rounded-xl flex items-center justify-center font-bold text-lg">S</div>
-            <span className="text-xl font-display font-bold tracking-tight">GRABSZY <span className="text-primary font-normal text-xs uppercase tracking-widest ml-1">Admin</span></span>
+            <div className="bg-primary w-8 h-8 rounded-xl flex items-center justify-center font-bold text-lg">{brandName.charAt(0).toUpperCase()}</div>
+            <span className="text-xl font-display font-bold tracking-tight">{brandName} <span className="text-primary font-normal text-xs uppercase tracking-widest ml-1">Admin</span></span>
             <NotificationBell className="ml-2 text-white" align="left" />
           </div>
         )}

@@ -3,8 +3,10 @@
 import Image from "next/image";
 import { FiTruck, FiClock, FiPackage, FiMapPin } from "react-icons/fi";
 import { motion } from "framer-motion";
+import { useSettingsStore } from "@/store/settingsStore";
 
 export default function ShippingPolicyPage() {
+  const brandName = useSettingsStore((state) => state.settings?.siteName) || "GRABSZY";
   const shippingDetails = [
     {
       icon: FiTruck,
@@ -119,7 +121,7 @@ export default function ShippingPolicyPage() {
               <div>
                 <h2 className="text-2xl font-display font-bold text-text-main mb-4">4. Customs, Duties & Taxes</h2>
                 <p>
-                  GRABSZY is not responsible for any customs and taxes applied to your order. All fees imposed during or after shipping are the responsibility of the customer (tariffs, taxes, etc.).
+                  {brandName} is not responsible for any customs and taxes applied to your order. All fees imposed during or after shipping are the responsibility of the customer (tariffs, taxes, etc.).
                 </p>
               </div>
 

@@ -6,6 +6,8 @@ import { revalidatePath } from 'next/cache';
 import { getFullUserFromRequest, isAdmin } from '@/lib/auth';
 import logger from '@/lib/logger';
 
+export const dynamic = 'force-dynamic';
+
 const escapeRegExp = (string) => {
   return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 };
@@ -128,9 +130,9 @@ export async function GET(request) {
     const products = await query.populate({ path: 'category', select: 'name slug', strictPopulate: false }).lean();
     
     return NextResponse.json(products, {
-      headers: isAdminFetch
-        ? { 'Cache-Control': 'no-store' }
-        : { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' },
+      headers: {
+        'Cache-Control': 'no-store, max-age=0',
+      },
     });
   } catch (error) {
     logger.error("Failed to fetch products", { error: error.message, stack: error.stack });

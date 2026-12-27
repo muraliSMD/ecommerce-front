@@ -4,8 +4,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { FiRotateCcw, FiShield, FiCheckCircle, FiHelpCircle } from "react-icons/fi";
 import { motion } from "framer-motion";
+import { useSettingsStore } from "@/store/settingsStore";
 
 export default function ReturnsPage() {
+  const brandName = useSettingsStore((state) => state.settings?.siteName) || "GRABSZY";
   const features = [
     {
       icon: FiRotateCcw,
@@ -44,7 +46,7 @@ export default function ReturnsPage() {
         <div className="container mx-auto px-4 relative z-10">
           <h1 className="text-3xl md:text-4xl font-display font-bold mb-4">Returns & Exchange</h1>
           <p className="text-gray-400 text-lg max-w-xl mx-auto">
-            Your satisfaction is our priority. Hassle-free returns at GRABSZY.
+            Your satisfaction is our priority. Hassle-free returns at {brandName}.
           </p>
         </div>
       </section>

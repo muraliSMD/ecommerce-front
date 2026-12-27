@@ -6,6 +6,8 @@ import { NextResponse } from 'next/server';
 // Ensure the models are registered
 import '@/models/Category';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   await dbConnect();
   try {
@@ -37,7 +39,7 @@ export async function GET() {
 
     return NextResponse.json(validCollections, {
       headers: {
-        'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+        'Cache-Control': 'no-store, max-age=0',
       },
     });
   } catch (error) {
