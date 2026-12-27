@@ -1,6 +1,7 @@
 import dbConnect from '@/lib/db';
 import Product from '@/models/Product';
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { getFullUserFromRequest, isAdmin } from '@/lib/auth';
 
 export async function GET(request, { params }) {
@@ -97,7 +98,13 @@ export async function PUT(request, { params }) {
     }
 
     const updatedProduct = await Product.findByIdAndUpdate(product._id, updateData, { new: true }).lean();
-    
+
+    try {
+      revalidatePath('/', 'layout');
+      revalidatePath('/shop');
+      if (updatedProduct?.slug) revalidatePath(`/product/${updatedProduct.slug}`);
+    } catch {}
+
     return NextResponse.json(updatedProduct);
   } catch (error) {
     return NextResponse.json({ message: "Bad request", error }, { status: 400 });
@@ -120,7 +127,12 @@ export async function DELETE(request, { params }) {
     if (!deletedProduct) {
       return NextResponse.json({ message: "Product not found" }, { status: 404 });
     }
-    
+
+    try {
+      revalidatePath('/', 'layout');
+      revalidatePath('/shop');
+    } catch {}
+
     return NextResponse.json({ message: "Product deleted successfully" });
   } catch (error) {
     return NextResponse.json({ message: "Server Error", error }, { status: 500 });

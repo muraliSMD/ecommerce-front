@@ -5,8 +5,8 @@ import Product from "@/models/Product";
 import Collection from "@/models/Collection";
 import HomeClient from "./HomeClient";
 
-// Revalidate the home page every 60 seconds (ISR) for fast TTFB and instant LCP image discovery
-export const revalidate = 60;
+// Always render fresh SSR data from MongoDB so admin updates appear immediately
+export const dynamic = "force-dynamic";
 
 async function getHomeData() {
   try {

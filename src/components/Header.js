@@ -523,7 +523,9 @@ export default function Header() {
               className="fixed top-0 right-0 h-full w-[85%] max-w-sm bg-bg-surface z-[70] shadow-2xl flex flex-col overflow-hidden"
             >
                <div className="p-6 border-b border-border-main flex justify-between items-center">
-                  <span className="font-display font-bold text-xl text-text-main">GRABSZY.</span>
+                  <span className="font-display font-bold text-xl text-text-main">
+                    {settings?.siteName || "GRABSZY"}<span className="text-secondary">.</span>
+                  </span>
                   <button onClick={() => setIsMobileMenuOpen(false)} className="p-2 rounded-full hover:bg-bg-section/50 text-text-main" aria-label="Close menu">
                      <FiX size={24} />
                   </button>

@@ -5,6 +5,8 @@ import HeroSlide from "@/models/HeroSlide";
 import { getFullUserFromRequest, isAdmin } from "@/lib/auth";
 import { heroSlideSchema } from "@/lib/validations/hero-slide";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request) {
   await dbConnect();
   try {
@@ -17,9 +19,7 @@ export async function GET(request) {
       .lean();
 
     return NextResponse.json(slides, {
-      headers: includeAll
-        ? { "Cache-Control": "no-store" }
-        : { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
+      headers: { "Cache-Control": "no-store, max-age=0" },
     });
   } catch (error) {
     return NextResponse.json(

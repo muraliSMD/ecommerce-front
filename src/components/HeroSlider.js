@@ -37,7 +37,6 @@ export default function HeroSlider({ initialSlides } = {}) {
       return Array.isArray(data) ? data.filter((s) => s.isActive !== false) : [];
     },
     initialData: Array.isArray(initialSlides) ? initialSlides : undefined,
-    staleTime: 60 * 1000,
   });
 
   const slideCount = slides?.length || 0;

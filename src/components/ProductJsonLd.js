@@ -2,25 +2,25 @@
 
 import JsonLd from "./JsonLd";
 
-export default function ProductJsonLd({ product, url }) {
+export default function ProductJsonLd({ product, url, brandName = "GRABSZY", currency = "INR" }) {
   const data = {
     "@context": "https://schema.org/",
     "@type": "Product",
     "name": product.name,
     "image": product.images || [],
-    "description": product.description.replace(/<[^>]*>?/gm, ''), // Strip HTML
+    "description": (product.description || "").replace(/<[^>]*>?/gm, ''), // Strip HTML
     "sku": product._id,
     "brand": {
       "@type": "Brand",
-      "name": "GRABSZY"
+      "name": brandName
     },
     "offers": {
       "@type": "Offer",
       "url": url,
-      "priceCurrency": "USD", // Should ideally be dynamic
+      "priceCurrency": currency,
       "price": product.price,
       "itemCondition": "https://schema.org/NewCondition",
-      "availability": product.countInStock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock"
+      "availability": (product.stock > 0 || product.countInStock > 0) ? "https://schema.org/InStock" : "https://schema.org/OutOfStock"
     }
   };
 

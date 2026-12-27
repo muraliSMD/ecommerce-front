@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { FiShoppingCart, FiHeart, FiArrowLeft } from "react-icons/fi";
 import { useCartStore } from "@/store/cartStore";
+import { useSettingsStore } from "@/store/settingsStore";
 import toast from "react-hot-toast";
 import { Skeleton } from "@/components/Skeleton";
 
@@ -13,6 +14,7 @@ export default function PublicWishlistPage({ params }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const addItemToCart = useCartStore((state) => state.addItem);
+  const brandName = useSettingsStore((state) => state.settings?.siteName) || "GRABSZY";
 
   useEffect(() => {
     const fetchWishlist = async () => {
@@ -73,7 +75,7 @@ export default function PublicWishlistPage({ params }) {
 
       <div className="mb-12">
         <h1 className="text-4xl font-display font-bold text-gray-900">{data.name}&apos;s Wishlist</h1>
-        <p className="text-gray-500 mt-2">Checking out what {data.name} loves on GRABSZY</p>
+        <p className="text-gray-500 mt-2">Checking out what {data.name} loves on {brandName}</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">

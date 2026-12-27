@@ -35,6 +35,7 @@ export default function ProductDetails({ initialProduct }) {
   const preloadedUrlsRef = useRef(new Set());
   const addToCart = useCartStore((state) => state.addToCart);
   const formatPrice = useSettingsStore((state) => state.formatPrice);
+  const brandName = useSettingsStore((state) => state.settings?.siteName) || "GRABSZY";
   const { addItem, removeItem, isInWishlist } = useWishlistStore();
 
   const searchParams = useSearchParams();
@@ -48,7 +49,6 @@ export default function ProductDetails({ initialProduct }) {
       return data;
     },
     initialData: initialProduct,
-    staleTime: 60 * 1000,
   });
 
   const [selectedColor, setSelectedColor] = useState("");
@@ -1097,7 +1097,7 @@ export default function ProductDetails({ initialProduct }) {
                     disabled={!canAdd}
                     onClick={() => {
                       addToCart(product, quantity, selectedVariant);
-                      toast.success("Added to GRABSZY Cart!");
+                      toast.success(`Added to ${brandName} Cart!`);
                       setQuantity(1);
                     }}
                     className="flex-1 flex items-center justify-center gap-2 sm:gap-3 py-3.5 sm:py-4 md:py-5 px-3 rounded-2xl font-bold text-white transition-all active:scale-95 shadow-xl text-sm sm:text-base md:text-lg bg-primary hover:bg-secondary shadow-primary/20 whitespace-nowrap"

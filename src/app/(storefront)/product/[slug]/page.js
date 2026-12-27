@@ -4,8 +4,10 @@ import "@/models/Category";
 import ProductDetails from "./ProductDetails";
 import ProductJsonLd from "@/components/ProductJsonLd";
 import { notFound } from "next/navigation";
+import { getSiteSettings } from "@/lib/getSettings";
 
-export const revalidate = 300; // Cache page for 5 minutes
+// Always render fresh product price, stock, variants, and images on every request
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params, searchParams }) {
   const { slug } = await params;
@@ -33,8 +35,10 @@ export async function generateMetadata({ params, searchParams }) {
   // Determine share image: variant image -> first product image -> fallback
   const shareImage = variant?.images?.[0] || product.images?.[0] || `${siteUrl}/og-image.jpg`;
   
+  const settings = await getSiteSettings();
+  const brandName = settings.siteName || "GRABSZY";
   const variantText = variant ? ` (${variant.color || ''}${variant.size ? ` ${variant.size}` : ''}${variant.length ? ` ${variant.length}` : ''}${variant.nSize ? ` ${variant.nSize}` : ''})` : '';
-  const title = `${product.name}${variantText} | GRABSZY`;
+  const title = `${product.name}${variantText} | ${brandName}`;
 
   // Dynamic OG image URL
   const ogImageUrl = `${siteUrl}/api/og/product?name=${encodeURIComponent(product.name)}&price=${product.price}&image=${encodeURIComponent(shareImage)}`;
@@ -87,11 +91,18 @@ export default async function Page({ params }) {
     console.error("Serialization Error for product:", slug, err);
     notFound();
   }
+  const settings = await getSiteSettings();
+  const brandName = settings.siteName || "GRABSZY";
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://grabszy.com";
 
   return (
     <>
-      <ProductJsonLd product={serializedProduct} url={`${siteUrl}/product/${slug}`} />
+      <ProductJsonLd
+        product={serializedProduct}
+        url={`${siteUrl}/product/${slug}`}
+        brandName={brandName}
+        currency={settings.currency || "INR"}
+      />
       <ProductDetails initialProduct={serializedProduct} />
     </>
   );
