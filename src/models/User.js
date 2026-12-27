@@ -4,7 +4,7 @@ const userSchema = new mongoose.Schema({
     name : {type: String, required: true},
     email : {type: String, required: true, unique: true},
     password: {type: String, required: true},
-    role: {type: String, enum:["admin", "customer"], default: "customer"},
+    role: {type: String, enum:["superadmin", "admin", "customer"], default: "customer"},
     image: {type: String, default: ""},
     address: [
         {
@@ -62,6 +62,11 @@ const userSchema = new mongoose.Schema({
     resetPasswordExpire: Date,
     wishlistShareId: { type: String, unique: true, sparse: true },
 });
+
+// Prevent stale enum cache during dev HMR
+if (process.env.NODE_ENV === "development" && mongoose.models.User) {
+  delete mongoose.models.User;
+}
 
 export default mongoose.models.User || mongoose.model("User", userSchema);
 

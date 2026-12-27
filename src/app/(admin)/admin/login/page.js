@@ -27,15 +27,15 @@ export default function AdminLogin() {
     try {
       const { data } = await api.post("/users/login", formData);
       
-      if (data.user.role !== 'admin') {
+      if (data.user.role !== 'admin' && data.user.role !== 'superadmin') {
         toast.error("Access denied. Admin role required.");
         setLoading(false);
         return;
       }
 
       login(data.user, data.token);
-      toast.success("Welcome, Admin");
-      router.push("/admin");
+      toast.success(data.user.role === 'superadmin' ? "Welcome, Super Admin" : "Welcome, Admin");
+      router.push(data.user.role === 'superadmin' ? "/admin/superadmin" : "/admin");
     } catch (error) {
       toast.error(error.response?.data?.message || "Invalid credentials");
     } finally {

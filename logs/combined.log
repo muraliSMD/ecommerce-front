@@ -248,3 +248,13 @@ SyntaxError: Unexpected end of JSON input
   "userId": "6999529325432b9ec24ca902",
   "role": "admin"
 } 
+2026-12-27 22:55:03 [[32minfo[39m]: User logged in successfully {
+  "email": "superadmin@lstex.com",
+  "userId": "6b3149a46fb473da2a54dc0a",
+  "role": "superadmin"
+} 
+2026-12-27 22:56:28 [[32minfo[39m]: User logged in successfully {
+  "email": "admin@lstex.com",
+  "userId": "6999529325432b9ec24ca902",
+  "role": "admin"
+} 

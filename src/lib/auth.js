@@ -82,23 +82,29 @@ export const getFullUserFromRequest = async (req) => {
 
   if (candidates.length === 0) return null;
 
+  let fallbackAdmin = null;
   let fallbackUser = null;
   for (const userId of candidates) {
     try {
       const user = await User.findById(userId).select('-password');
       if (!user || user.isBanned) continue;
-      if (user.role === 'admin') return user;
+      if (user.role === 'superadmin') return user;
+      if (user.role === 'admin' && !fallbackAdmin) fallbackAdmin = user;
       if (!fallbackUser) fallbackUser = user;
     } catch {
       // continue to next candidate
     }
   }
 
-  return fallbackUser;
+  return fallbackAdmin || fallbackUser;
+};
+
+export const isSuperAdmin = (user) => {
+  return Boolean(user && user.role === 'superadmin');
 };
 
 export const isAdmin = (user) => {
-  return Boolean(user && user.role === 'admin');
+  return Boolean(user && (user.role === 'admin' || user.role === 'superadmin'));
 };
 
 export const isAuth = (user) => {
