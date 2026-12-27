@@ -39,6 +39,9 @@ export const settingsSchema = z.object({
     showSignupPopup: z.boolean(),
     showChatbot: z.boolean(),
     whatsappNumber: z.string().optional().nullable(),
+    instagramHandle: z.string().trim().optional().nullable().default(""),
+    instagramUrl: z.string().trim().optional().nullable().default(""),
+    facebookUrl: z.string().trim().optional().nullable().default(""),
   }),
   appLinks: z.object({
     android: z.string().optional().nullable(),

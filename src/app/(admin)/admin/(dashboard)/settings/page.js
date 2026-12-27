@@ -69,7 +69,10 @@ export default function AdminSettings() {
       offerDiscount: "",
       showSignupPopup: true,
       showChatbot: true,
-      whatsappNumber: ""
+      whatsappNumber: "",
+      instagramHandle: "",
+      instagramUrl: "",
+      facebookUrl: ""
     },
     appLinks: {
       android: "",
@@ -137,7 +140,10 @@ export default function AdminSettings() {
             offerDiscount: fetchedSettings.marketing?.offerDiscount || "",
             showSignupPopup: fetchedSettings.marketing?.showSignupPopup ?? true,
             showChatbot: fetchedSettings.marketing?.showChatbot ?? true,
-            whatsappNumber: fetchedSettings.marketing?.whatsappNumber || ""
+            whatsappNumber: fetchedSettings.marketing?.whatsappNumber || "",
+            instagramHandle: fetchedSettings.marketing?.instagramHandle || "",
+            instagramUrl: fetchedSettings.marketing?.instagramUrl || "",
+            facebookUrl: fetchedSettings.marketing?.facebookUrl || ""
         },
         appLinks: {
             android: fetchedSettings.appLinks?.android || "",
@@ -932,6 +938,54 @@ export default function AdminSettings() {
                             className="w-full bg-surface border border-gray-100 focus:border-primary focus:ring-4 focus:ring-primary/10 px-6 py-4 rounded-2xl outline-none transition-all"
                         />
                         <p className="text-xs text-gray-400 italic">Include country code (e.g., +91). This number will be used for the floating WhatsApp button.</p>
+                    </div>
+
+                    <div className="space-y-4 pt-4 border-t border-gray-100">
+                        <h3 className="font-bold text-gray-900">Social Media Links</h3>
+
+                        <div className="space-y-2">
+                            <label className="text-sm font-bold text-gray-400 uppercase tracking-widest block">
+                                Instagram @Tagname
+                            </label>
+                            <input
+                                type="text"
+                                name="marketing.instagramHandle"
+                                value={settings.marketing.instagramHandle}
+                                onChange={handleInputChange}
+                                placeholder="@yourbrand"
+                                className="w-full bg-surface border border-gray-100 focus:border-primary focus:ring-4 focus:ring-primary/10 px-6 py-4 rounded-2xl outline-none transition-all"
+                            />
+                            <p className="text-xs text-gray-400">Displayed as a clickable link in the Instagram Lookbook section.</p>
+                        </div>
+
+                        <div className="space-y-2">
+                            <label className="text-sm font-bold text-gray-400 uppercase tracking-widest block">
+                                Instagram Profile URL
+                            </label>
+                            <input
+                                type="url"
+                                name="marketing.instagramUrl"
+                                value={settings.marketing.instagramUrl}
+                                onChange={handleInputChange}
+                                placeholder="https://www.instagram.com/yourbrand/"
+                                className="w-full bg-surface border border-gray-100 focus:border-primary focus:ring-4 focus:ring-primary/10 px-6 py-4 rounded-2xl outline-none transition-all"
+                            />
+                            <p className="text-xs text-gray-400">Optional — auto-generated from @tagname if left empty.</p>
+                        </div>
+
+                        <div className="space-y-2">
+                            <label className="text-sm font-bold text-gray-400 uppercase tracking-widest block">
+                                Facebook Page URL
+                            </label>
+                            <input
+                                type="url"
+                                name="marketing.facebookUrl"
+                                value={settings.marketing.facebookUrl}
+                                onChange={handleInputChange}
+                                placeholder="https://www.facebook.com/yourbrand"
+                                className="w-full bg-surface border border-gray-100 focus:border-primary focus:ring-4 focus:ring-primary/10 px-6 py-4 rounded-2xl outline-none transition-all"
+                            />
+                        </div>
                     </div>
                 </div>
             </div>

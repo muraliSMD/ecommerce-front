@@ -23,8 +23,11 @@ const settingsSchema = new mongoose.Schema({
     upiMerchantName: { type: String, default: "" }
   },
   
-  // Feature Toggles (Extensible)
+  // Feature Toggles & Superadmin App Control
   maintenanceMode: { type: Boolean, default: false },
+  isAppActive: { type: Boolean, default: true },
+  deactivatedTitle: { type: String, default: "Service Temporarily Unavailable" },
+  deactivatedMessage: { type: String, default: "This web application is currently deactivated. Please contact the administrator for assistance." },
 
   // SEO Settings
   seo: {
@@ -51,6 +54,9 @@ const settingsSchema = new mongoose.Schema({
     showSignupPopup: { type: Boolean, default: true },
     showChatbot: { type: Boolean, default: true },
     whatsappNumber: { type: String, default: "" },
+    instagramHandle: { type: String, default: "" },
+    instagramUrl: { type: String, default: "" },
+    facebookUrl: { type: String, default: "" },
   },
 
   // App Links & PWA

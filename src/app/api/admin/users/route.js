@@ -1,7 +1,9 @@
 import dbConnect from '@/lib/db';
 import User from '@/models/User';
 import { NextResponse } from 'next/server';
-import { getFullUserFromRequest, isAdmin } from '@/lib/auth';
+import { getFullUserFromRequest, isAdmin, isSuperAdmin } from '@/lib/auth';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET(request) {
   try {
@@ -12,76 +14,98 @@ export async function GET(request) {
       return NextResponse.json({ message: "Not authorized" }, { status: 403 });
     }
 
-    const users = await User.find({})
-      .select("-password") // Exclude passwords
+    // Regular admins only see customers; Super Admins see all accounts
+    const query = isSuperAdmin(currentUser) ? {} : { role: "customer" };
+
+    const users = await User.find(query)
+      .select("-password")
       .sort({ createdAt: -1 })
       .lean();
 
-    return NextResponse.json(users);
+    return NextResponse.json(users, {
+      headers: { "Cache-Control": "no-store" },
+    });
   } catch (error) {
     return NextResponse.json({ message: "Server error", error: error.message }, { status: 500 });
   }
 }
 
 export async function PUT(request) {
-    try {
-        await dbConnect();
-        const currentUser = await getFullUserFromRequest(request);
-    
-        if (!currentUser || !isAdmin(currentUser)) {
-          return NextResponse.json({ message: "Not authorized" }, { status: 403 });
-        }
-    
-        const { userId, isBanned } = await request.json();
-        
-        // Prevent self-ban
-        if (userId === currentUser._id.toString()) {
-            return NextResponse.json({ message: "Cannot ban yourself" }, { status: 400 });
-        }
+  try {
+    await dbConnect();
+    const currentUser = await getFullUserFromRequest(request);
 
-        const user = await User.findByIdAndUpdate(
-            userId, 
-            { isBanned }, // Assuming we need to add isBanned schema field or use a role trick.
-            // Let's stick to a new field 'isBanned' or 'isActive'. User model had 'role'.
-            // I'll assume we need to add isBanned to User model or just use it.
-            { new: true }
-        ).select("-password");
-
-        if (!user) return NextResponse.json({ message: "User not found" }, { status: 404 });
-
-        return NextResponse.json(user);
-
-      } catch (error) {
-        return NextResponse.json({ message: "Server error", error: error.message }, { status: 500 });
-      }
-}
-export async function DELETE(request) {
-    try {
-        await dbConnect();
-        const currentUser = await getFullUserFromRequest(request);
-
-        if (!currentUser || !isAdmin(currentUser)) {
-            return NextResponse.json({ message: "Not authorized" }, { status: 403 });
-        }
-
-        const { searchParams } = new URL(request.url);
-        const userId = searchParams.get('userId');
-
-        if (!userId) {
-            return NextResponse.json({ message: "User ID is required" }, { status: 400 });
-        }
-
-        // Prevent self-deletion
-        if (userId === currentUser._id.toString()) {
-            return NextResponse.json({ message: "Cannot delete yourself" }, { status: 400 });
-        }
-
-        const user = await User.findByIdAndDelete(userId);
-        if (!user) return NextResponse.json({ message: "User not found" }, { status: 404 });
-
-        return NextResponse.json({ message: "User deleted successfully" });
-
-    } catch (error) {
-        return NextResponse.json({ message: "Server error", error: error.message }, { status: 500 });
+    if (!currentUser || !isAdmin(currentUser)) {
+      return NextResponse.json({ message: "Not authorized" }, { status: 403 });
     }
+
+    const { userId, isBanned } = await request.json();
+
+    if (userId === currentUser._id.toString()) {
+      return NextResponse.json({ message: "Cannot ban yourself" }, { status: 400 });
+    }
+
+    const target = await User.findById(userId);
+    if (!target) {
+      return NextResponse.json({ message: "User not found" }, { status: 404 });
+    }
+
+    // Regular admins cannot modify admin or superadmin accounts
+    if ((target.role === "admin" || target.role === "superadmin") && !isSuperAdmin(currentUser)) {
+      return NextResponse.json(
+        { message: "Only a Super Admin can modify admin accounts" },
+        { status: 403 }
+      );
+    }
+
+    target.isBanned = Boolean(isBanned);
+    await target.save();
+
+    const sanitized = target.toObject();
+    delete sanitized.password;
+
+    return NextResponse.json(sanitized);
+  } catch (error) {
+    return NextResponse.json({ message: "Server error", error: error.message }, { status: 500 });
+  }
+}
+
+export async function DELETE(request) {
+  try {
+    await dbConnect();
+    const currentUser = await getFullUserFromRequest(request);
+
+    if (!currentUser || !isAdmin(currentUser)) {
+      return NextResponse.json({ message: "Not authorized" }, { status: 403 });
+    }
+
+    const { searchParams } = new URL(request.url);
+    const userId = searchParams.get('userId');
+
+    if (!userId) {
+      return NextResponse.json({ message: "User ID is required" }, { status: 400 });
+    }
+
+    if (userId === currentUser._id.toString()) {
+      return NextResponse.json({ message: "Cannot delete yourself" }, { status: 400 });
+    }
+
+    const target = await User.findById(userId);
+    if (!target) {
+      return NextResponse.json({ message: "User not found" }, { status: 404 });
+    }
+
+    // Regular admins cannot delete admin or superadmin accounts
+    if ((target.role === "admin" || target.role === "superadmin") && !isSuperAdmin(currentUser)) {
+      return NextResponse.json(
+        { message: "Only a Super Admin can delete admin accounts" },
+        { status: 403 }
+      );
+    }
+
+    await User.findByIdAndDelete(userId);
+    return NextResponse.json({ message: "User deleted successfully" });
+  } catch (error) {
+    return NextResponse.json({ message: "Server error", error: error.message }, { status: 500 });
+  }
 }

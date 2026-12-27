@@ -19,7 +19,8 @@ import {
   FiMessageSquare,
   FiMail,
   FiLayers,
-  FiHelpCircle
+  FiHelpCircle,
+  FiShield
 } from "react-icons/fi";
 import { useState, useEffect } from "react";
 import { useUserStore } from "@/store/userStore";
@@ -142,6 +143,19 @@ export default function AdminSidebar({
 
       {/* Navigation */}
       <nav className="flex-grow overflow-y-auto px-4 space-y-2 custom-scrollbar">
+        {userInfo?.role === "superadmin" && (
+          <Link
+            href="/admin/superadmin"
+            className={`flex items-center gap-4 px-4 py-3.5 rounded-2xl transition-all group border ${
+              pathname === "/admin/superadmin"
+                ? "bg-[#d4af64] text-gray-950 border-[#d4af64] shadow-lg"
+                : "text-[#d4af64] border-[#d4af64]/25 bg-[#d4af64]/5 hover:bg-[#d4af64]/15"
+            }`}
+          >
+            <FiShield size={22} />
+            {!isCollapsed && <span className="font-bold text-sm tracking-wide">Super Admin</span>}
+          </Link>
+        )}
         {navItems.map((item) => {
           const isActive = pathname === item.href;
           return (
@@ -165,7 +179,9 @@ export default function AdminSidebar({
       <div className="p-4 border-t border-white/5 mt-auto">
         {!isCollapsed && userInfo && (
           <div className="mb-4 px-4 py-3 bg-white/5 rounded-2xl">
-            <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">Admin User</p>
+            <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">
+              {userInfo.role === "superadmin" ? "Super Admin" : "Admin User"}
+            </p>
             <p className="text-sm font-bold truncate">{userInfo.name}</p>
           </div>
         )}

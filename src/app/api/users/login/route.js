@@ -46,7 +46,7 @@ export async function POST(request) {
         return NextResponse.json({ message: "Your account has been suspended." }, { status: 403 });
     }
 
-    if (!user.isVerified && user.role !== 'admin') {
+    if (!user.isVerified && user.role !== 'admin' && user.role !== 'superadmin') {
         return NextResponse.json({ message: "Please verify your email to login." }, { status: 403 });
     }
 

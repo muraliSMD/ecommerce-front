@@ -7,9 +7,18 @@ import { FiInstagram, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { optimizeImageUrl, BLUR_DATA_URL } from "@/lib/imageOptimizer";
+import { useSettingsStore } from "@/store/settingsStore";
 
 const InstagramSection = () => {
   const scrollRef = useRef(null);
+  const settings = useSettingsStore((state) => state.settings);
+
+  const rawHandle = (settings?.marketing?.instagramHandle || "").trim();
+  const cleanHandle = rawHandle.replace(/^@+/, "");
+  const displayHandle = cleanHandle ? `@${cleanHandle}` : "";
+  const instagramUrl =
+    (settings?.marketing?.instagramUrl || "").trim() ||
+    (cleanHandle ? `https://www.instagram.com/${cleanHandle}/` : "https://www.instagram.com/");
 
   const { data: galleryItems } = useQuery({
     queryKey: ["gallery-instagram"],
@@ -57,7 +66,22 @@ const InstagramSection = () => {
               Styled by You
             </h2>
             <p className="text-text-muted text-sm md:text-base max-w-xl">
-              Tag <span className="text-primary font-bold">@grabszyclothingstore</span> for a chance to be featured in our editorial gallery.
+              {displayHandle ? (
+                <>
+                  Tag{" "}
+                  <a
+                    href={instagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary dark:text-[#d4af64] font-bold hover:underline"
+                  >
+                    {displayHandle}
+                  </a>{" "}
+                  for a chance to be featured in our editorial gallery.
+                </>
+              ) : (
+                "Follow our community lookbook for daily styling inspiration."
+              )}
             </p>
           </div>
 
@@ -81,7 +105,7 @@ const InstagramSection = () => {
               </button>
             </div>
             <a
-              href="https://www.instagram.com/grabszyclothingstore/"
+              href={instagramUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2.5 bg-btn-dark text-btn-text px-6 py-3 rounded-full text-xs font-bold uppercase tracking-[0.14em] hover:bg-btn-dark-hover transition-all shadow-md active:scale-95 whitespace-nowrap"
